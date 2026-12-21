@@ -1,6 +1,11 @@
 <h1 align="center">CodeParity</h1>
 
 <p align="center">
+  <a href="https://github.com/techtheist/codeparity/actions/workflows/test.yml"><img src="https://github.com/techtheist/codeparity/actions/workflows/test.yml/badge.svg?branch=main" alt="Test CodeParity"></a>
+  <a href="https://github.com/techtheist/codeparity/actions/workflows/release.yml"><img src="https://github.com/techtheist/codeparity/actions/workflows/release.yml/badge.svg" alt="Release"></a>
+</p>
+
+<p align="center">
   <img src="assets/icon.svg" width="112" height="112" alt="CodeParity">
 </p>
 

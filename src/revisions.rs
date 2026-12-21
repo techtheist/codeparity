@@ -216,7 +216,7 @@ impl Repo {
                 );
                 let mut end = [0];
                 reader.read_exact(&mut end)?;
-                ensure!(end == [b'\n'], "invalid Git blob framing");
+                ensure!(end == *b"\n", "invalid Git blob framing");
             }
             Ok(())
         })();

@@ -533,6 +533,17 @@ class ReviewPipeline(unittest.TestCase):
             self.assertNotIn("panicked", result.stderr)
             self.assertNotIn("not a git repository", result.stderr)
 
+    def test_git_blob_separator_is_independent_of_file_newlines(self):
+        self.git("init", "-q")
+        (self.root / "a.py").write_bytes(b"")
+        self.source.write_text(self.source.read_text().rstrip("\n"))
+        (self.root / "z.py").write_text(self.source.read_text().replace("ok", "another") + "\n")
+        revision = self.commit()
+        report = json.loads(self.cmd("scan", self.root, "--commit", revision).stdout)
+        self.assertTrue(report["complete"])
+        self.assertCountEqual([f["evidence"][0]["path"] for f in report["findings"]],
+                              [self.source.name, "z.py"])
+
     def test_revision_scope_and_multiple_commits(self):
         self.git("init", "-q")
         file = self.root / "name with space.py"
