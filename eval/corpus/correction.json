@@ -1,0 +1,39 @@
+{
+  "family": "CELEX:32024R1252R(01)",
+  "use": "worked development example",
+  "source": "Official Journal of the European Union, L 2024/90330",
+  "published": "2024-06-03",
+  "target": "Regulation (EU) 2024/1252",
+  "articles": [
+    "27(6)",
+    "27(7)(a)",
+    "28(2)",
+    "31(2)",
+    "44(1)",
+    "47"
+  ],
+  "provenance": "Transcribed from indexed EUR-Lex notices. Whitespace normalized. No full document snapshots.",
+  "editions": {
+    "en": {
+      "url": "https://eur-lex.europa.eu/eli/reg/2024/1252/corrigendum/2024-06-03/oj/eng",
+      "old_text": "24 November 2026",
+      "new_text": "24 November 2025"
+    },
+    "fr": {
+      "url": "https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX%3A32024R1252R%2801%29",
+      "old_text": "24 novembre 2026",
+      "new_text": "24 novembre 2025"
+    },
+    "es": {
+      "url": "https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A32024R1252R%2801%29",
+      "old_text": "24 de noviembre de 2026",
+      "new_text": "24 de noviembre de 2025"
+    }
+  },
+  "expected": {
+    "operation": "replace",
+    "old_date": "2026-11-24",
+    "new_date": "2025-11-24",
+    "scope": "Only the listed references in the target act. The notice alone gives no label for any other reference."
+  }
+}

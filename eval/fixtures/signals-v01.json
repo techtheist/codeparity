@@ -1,0 +1,96 @@
+{
+  "ZJU-PL/pyflow": {
+    "commit": "0128cfd98dccabf86b82d37e0ca956e1ed8852ba",
+    "original": {"ifds-test-command": "review"}
+  },
+  "replicate/cog": {
+    "commit": "ee8ae12ccf7dc01ae7b9106ff2b85af454e261a2",
+    "original": {"predictor-interface": "review"},
+    "cases": [
+      {"id": "python-agent-runner", "expected": "disagreement", "rule": "mise-test-runner", "subject": "test:python",
+       "path": "AGENTS.md", "lines": [69, 353], "implementation_path": "mise.toml", "terms": ["tox", "nox"]},
+      {"id": "python-guide-runner", "expected": "disagreement", "rule": "mise-test-runner", "subject": "test:python",
+       "path": "CONTRIBUTING.md", "lines": [151, 353], "implementation_path": "mise.toml", "also": [147], "terms": ["tox", "nox"]},
+      {"id": "python-guide-matrix", "expected": "disagreement", "rule": "mise-python-versions", "subject": "test:python",
+       "path": "CONTRIBUTING.md", "lines": [151, 353], "implementation_path": "mise.toml", "also": [147], "terms": ["3.10-3.13", "3.13"]}
+    ]
+  },
+  "AkaraChen/aghub": {
+    "commit": "2a846f29fb144c9e738f1c79a4a9f17c2f5d0c19",
+    "original": {"descriptor-location": "review"}
+  },
+  "ollama/ollama": {
+    "commit": "d7fd72193fbf113ddf97411fc404be3962f33584",
+    "original": {"epochs": "hit", "max-tokens": "hit", "prompt": "hit", "format": "hit"},
+    "cases": [
+      {"id": "format-help", "expected": "disagreement", "rule": "go-help-default", "subject": "-format",
+       "path": "cmd/bench/bench.go", "lines": [280, 280], "terms": ["benchstat", "markdown"]},
+      {"id": "build-binary", "expected": "review", "rule": "go-build-example", "subject": "ollama-bench",
+       "path": "cmd/bench/README.md", "lines": [17, 18], "terms": ["./ollama-bench", "./bench"]},
+      {"id": "unmatched-int", "expected": "disagreement", "rule": "go-test-diagnostic", "subject": "TestValue/kv.Int()",
+       "path": "fs/gguf/keyvalue_test.go", "lines": [41, 40], "terms": ["0", "42"]},
+      {"id": "unmatched-uint", "expected": "disagreement", "rule": "go-test-diagnostic", "subject": "TestValue/kv.Uint()",
+       "path": "fs/gguf/keyvalue_test.go", "lines": [58, 57], "terms": ["0", "42"]},
+      {"id": "unmatched-float", "expected": "disagreement", "rule": "go-test-diagnostic", "subject": "TestValue/kv.Float()",
+       "path": "fs/gguf/keyvalue_test.go", "lines": [75, 74], "terms": ["0", "42"]},
+      {"id": "unmatched-string", "expected": "disagreement", "rule": "go-test-diagnostic", "subject": "TestValue/kv.String()",
+       "path": "fs/gguf/keyvalue_test.go", "lines": [92, 91], "terms": ["\"\"", "42"]},
+      {"id": "cache-absent", "expected": "disagreement", "rule": "go-test-diagnostic", "subject": "TestPullChunksumsCached/err",
+       "path": "server/internal/client/ollama/registry_test.go", "lines": [920, 919], "terms": ["fs.ErrNotExist", "nil"]},
+      {"id": "cache-written", "expected": "disagreement", "rule": "go-test-diagnostic", "subject": "TestPullChunksumsCached/written.Load()",
+       "path": "server/internal/client/ollama/registry_test.go", "lines": [948, 947], "terms": ["5", "3"]},
+      {"id": "cache-cached", "expected": "disagreement", "rule": "go-test-diagnostic", "subject": "TestPullChunksumsCached/cached.Load()",
+       "path": "server/internal/client/ollama/registry_test.go", "lines": [951, 950], "terms": ["2", "5"]},
+      {"id": "matched-int", "expected": "agreement", "rule": "go-test-diagnostic", "subject": "TestValue/kv.Int()",
+       "path": "fs/gguf/keyvalue_test.go", "lines": [34, 33]},
+      {"id": "unmatched-bool", "expected": "agreement", "rule": "go-test-diagnostic", "subject": "TestValue/kv.Bool()",
+       "path": "fs/gguf/keyvalue_test.go", "lines": [109, 108]}
+    ]
+  },
+  "Significant-Gravitas/AutoGPT": {
+    "commit": "50689218edea4599db8ca638270eadea99924bf9",
+    "original": {"core-api-duration": "hit", "graph-duration": "hit", "platform-duration": "hit"},
+    "cases": [
+      {"id": "graph-log", "expected": "disagreement", "rule": "scenario-status-default", "subject": "DURATION",
+       "path": "autogpt_platform/backend/load-tests/graph-execution-load-test.js", "lines": [45, 22], "terms": ["2m", "5m"]},
+      {"id": "rewind-cycles", "expected": "review", "rule": "comment-param", "subject": "EpisodicActionHistory.rewind/number_of_cycles",
+       "path": "classic/forge/forge/components/action_history/model.py", "lines": [96, 92], "terms": ["number_of_episodes"]},
+      {"id": "validate-schema", "expected": "review", "rule": "comment-param", "subject": "JSONSchema.validate_object/schema",
+       "path": "classic/forge/forge/models/json_schema.py", "lines": [95, 89], "terms": ["object"]},
+      {"id": "commands-agent", "expected": "review", "rule": "comment-param", "subject": "OneShotAgentPromptStrategy._generate_commands_list/agent",
+       "path": "classic/original_autogpt/autogpt/agents/prompt_strategies/one_shot.py", "lines": [241, 237], "terms": ["commands"]},
+      {"id": "os-config", "expected": "review", "rule": "comment-param", "subject": "OneShotAgentPromptStrategy._generate_os_info/config",
+       "path": "classic/original_autogpt/autogpt/agents/prompt_strategies/one_shot.py", "lines": [224, 220], "terms": ["self"]},
+      {"id": "browser-config", "expected": "review", "rule": "comment-param", "subject": "WebSeleniumComponent.open_page_in_browser/config",
+       "path": "classic/forge/forge/components/web/selenium.py", "lines": [261, 256], "terms": ["url"]},
+      {"id": "init-callback", "expected": "quiet", "rule": "comment-param",
+       "path": "classic/forge/forge/models/config.py", "lines": [177, 166]},
+      {"id": "recurse-field", "expected": "quiet", "rule": "comment-param",
+       "path": "classic/forge/forge/models/config.py", "lines": [219, 205]},
+      {"id": "recurse-value", "expected": "quiet", "rule": "comment-param",
+       "path": "classic/forge/forge/models/config.py", "lines": [220, 205]},
+      {"id": "reminder-conversion", "expected": "quiet", "rule": "comment-value",
+       "path": "autogpt_platform/backend/backend/blocks/google/calendar.py", "lines": [339, 339]},
+      {"id": "output-crawl", "expected": "review", "rule": "block-output-name", "subject": "FirecrawlCrawlBlock/json",
+       "path": "autogpt_platform/backend/backend/blocks/firecrawl/crawl.py", "lines": [114, 75], "also": [52], "terms": ["json", "json_data"]},
+      {"id": "output-scrape", "expected": "review", "rule": "block-output-name", "subject": "FirecrawlScrapeBlock/json",
+       "path": "autogpt_platform/backend/backend/blocks/firecrawl/scrape.py", "lines": [109, 75], "also": [52], "terms": ["json", "json_data"]},
+      {"id": "output-company", "expected": "review", "rule": "block-output-name", "subject": "HubSpotCompanyBlock/search_company",
+       "path": "autogpt_platform/backend/backend/blocks/hubspot/company.py", "lines": [74, 35], "also": [25], "terms": ["search_company", "company"]},
+      {"id": "condition-false", "expected": "review", "rule": "schema-field-fallback", "subject": "ConditionBlock/no_value",
+       "path": "autogpt_platform/backend/backend/blocks/branching.py", "lines": [38, 92], "also": [57, 84, 110], "terms": ["value1", "value2"]},
+      {"id": "image-size-optional", "expected": "review", "rule": "command-optional", "subject": "generate_image/size",
+       "path": "classic/forge/forge/components/image_gen/image_gen.py", "lines": [76, 80], "also": [85], "terms": ["size", "256"]},
+      {"id": "condition-true", "expected": "agreement", "rule": "schema-field-fallback", "subject": "ConditionBlock/yes_value",
+       "path": "autogpt_platform/backend/backend/blocks/branching.py", "lines": [33, 91], "also": [108]},
+      {"id": "output-create", "expected": "agreement", "rule": "block-output-name", "subject": "HubSpotCompanyBlock/company",
+       "path": "autogpt_platform/backend/backend/blocks/hubspot/company.py", "lines": [52, 35], "also": [26]},
+      {"id": "command-args", "expected": "agreement", "rule": "command-optional", "subject": "execute_python_file/args",
+       "path": "classic/forge/forge/components/code_executor/code_executor.py", "lines": [174, 179]}
+    ]
+  },
+  "facebook/react": {
+    "commit": "870cccd656bc0188c04ef8b53e8f7f1b78d486d9",
+    "original": {"validation-pass": "review"}
+  }
+}

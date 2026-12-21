@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Lint the index, including partial commits, without stashing or editing the working tree.
+set -euo pipefail
+snapshot=$(mktemp -d)
+trap 'rm -rf -- "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+bash "$snapshot/scripts/test.sh" --lint

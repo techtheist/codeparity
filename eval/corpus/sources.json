@@ -1,0 +1,38 @@
+{
+  "redfm/dev.ar.jsonl": {
+    "url": "https://huggingface.co/datasets/Babelscape/REDFM/resolve/eae75dc9bde14d1172351423bcbb82c5b9a94f66/data/dev.ar.jsonl",
+    "sha256": "74bbc6b0031db44c06b1f83efa2709ebbcf14c3cc318d95770f99f9601910ac4"
+  },
+  "redfm/dev.de.jsonl": {
+    "url": "https://huggingface.co/datasets/Babelscape/REDFM/resolve/eae75dc9bde14d1172351423bcbb82c5b9a94f66/data/dev.de.jsonl",
+    "sha256": "0d87affeb21a22e65cd5881a668cbbaa48e2e90d4a20b19f076e25f9d8c0d79e"
+  },
+  "redfm/dev.en.jsonl": {
+    "url": "https://huggingface.co/datasets/Babelscape/REDFM/resolve/eae75dc9bde14d1172351423bcbb82c5b9a94f66/data/dev.en.jsonl",
+    "sha256": "05f8f0125f42d21e6eed886ae673d473b90271e795013e856eb823247f56cc2f"
+  },
+  "redfm/dev.es.jsonl": {
+    "url": "https://huggingface.co/datasets/Babelscape/REDFM/resolve/eae75dc9bde14d1172351423bcbb82c5b9a94f66/data/dev.es.jsonl",
+    "sha256": "2935599781a53894f57ab0634700b36b93eb30b660e4730a92f40b57dd8d7c5f"
+  },
+  "redfm/dev.fr.jsonl": {
+    "url": "https://huggingface.co/datasets/Babelscape/REDFM/resolve/eae75dc9bde14d1172351423bcbb82c5b9a94f66/data/dev.fr.jsonl",
+    "sha256": "8fbbd1bd04beb54e09587e835a0ee70805077d4ecf376dd8d085e689a0ac6943"
+  },
+  "redfm/dev.it.jsonl": {
+    "url": "https://huggingface.co/datasets/Babelscape/REDFM/resolve/eae75dc9bde14d1172351423bcbb82c5b9a94f66/data/dev.it.jsonl",
+    "sha256": "1e25587703327ef21f21461a1e9d0c797762386d2f020c19c6bb985bc2c38e9d"
+  },
+  "redfm/dev.zh.jsonl": {
+    "url": "https://huggingface.co/datasets/Babelscape/REDFM/resolve/eae75dc9bde14d1172351423bcbb82c5b9a94f66/data/dev.zh.jsonl",
+    "sha256": "bb5e02e3a6b971ba908148fe6ded6320c44472758f5bab2e61ba981b757de9f8"
+  },
+  "tydi/dev.parquet": {
+    "url": "https://huggingface.co/datasets/google-research-datasets/tydiqa/resolve/da78f23f9119363459acbaf46bf89426ff26c259/secondary_task/validation-00000-of-00001.parquet",
+    "sha256": "38760fbfc8fa4d0765026d56cfbb65a39231ad8cf5afef40f9c962a26bd3f94d"
+  },
+  "xnli/XNLI-1.0.zip": {
+    "url": "https://dl.fbaipublicfiles.com/XNLI/XNLI-1.0.zip",
+    "sha256": "4ba1d5e1afdb7161f0f23c66dc787802ccfa8a25a3ddd3b165a35e50df346ab1"
+  }
+}

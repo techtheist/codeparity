@@ -1,0 +1,95 @@
+name: Release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published release tag to rebuild, including v
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.tag.outputs.sha }}
+    steps:
+      - id: tag
+        name: Resolve the published release to one commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          [[ "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" == false ]] || exit 1
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          [[ "$GITHUB_EVENT_NAME" != release || "$sha" == "$GITHUB_SHA" ]] || exit 1
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+  tests:
+    needs: verify
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ needs.verify.outputs.sha }}
+  binaries:
+    needs: [verify, tests]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, asset: codeparity-linux-x64}
+          - {os: ubuntu-24.04-arm, asset: codeparity-linux-arm64}
+          - {os: macos-15, asset: codeparity-darwin-arm64}
+          - {os: macos-15-intel, asset: codeparity-darwin-x64}
+          - {os: windows-2025, asset: codeparity-win32-x64.exe}
+          - {os: windows-11-arm, asset: codeparity-win32-arm64.exe}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --release --locked --bin codeparity
+      - name: Stage and smoke-test the relocated binary
+        shell: bash
+        run: node scripts/release/package.cjs native "$TAG" "${{ matrix.asset }}"
+      - name: Test Windows installation and replacement
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/test.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: target/distribution/${{ env.TAG }}/*
+          if-no-files-found: error
+  attach:
+    needs: [verify, binaries]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: codeparity-*
+          merge-multiple: true
+          path: target/distribution/${{ env.TAG }}
+      - name: Verify checksums and build the npm archive
+        run: node scripts/release/package.cjs npm "$TAG"
+      - name: Attach the binaries, checksums, npm archive and installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "target/distribution/$TAG/"* --clobber

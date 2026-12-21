@@ -1,0 +1,74 @@
+[
+  {
+    "repo": "ZJU-PL/pyflow",
+    "commit": "0128cfd98dccabf86b82d37e0ca956e1ed8852ba",
+    "sha256": "45c0ccb22ba73c7460814f7cbdb881e2138d48df65f84b78ace7e1f0d9e3c6c5",
+    "source": "arXiv:2611.09802v1",
+    "targets": [
+      {"id": "ifds-test-command", "terms": ["tests/ifds", "tests/analysis/ifds"],
+       "sites": [["AGENTS.md:28"], ["Makefile:35", "src/pyflow/checker/README.md:51"]]}
+    ]
+  },
+  {
+    "repo": "replicate/cog",
+    "commit": "ee8ae12ccf7dc01ae7b9106ff2b85af454e261a2",
+    "sha256": "70db11ecc85bbcf4b739f074df087a10f8c2d0497a39965f1cc5a35fd4118419",
+    "source": "arXiv:2611.09802v1",
+    "targets": [
+      {"id": "predictor-interface", "terms": ["base_predictor.py", "predictor.py"],
+       "sites": [["AGENTS.md:238", "AGENTS.md:317"], ["python/cog/predictor.py:142", "python/cog/__init__.py:33"]]}
+    ]
+  },
+  {
+    "repo": "AkaraChen/aghub",
+    "commit": "2a846f29fb144c9e738f1c79a4a9f17c2f5d0c19",
+    "sha256": "9e10a8792584936f9b2587b3703f4a430785c08c0600578c25dddd8163bbabab",
+    "source": "arXiv:2611.09802v1",
+    "targets": [
+      {"id": "descriptor-location", "terms": ["crates/core/src/agents", "crates/agents/src/agents"],
+       "sites": [["CLAUDE.md:61","CLAUDE.md:97","CLAUDE.md:98"], ["AGENTS.md:33","AGENTS.md:61","AGENTS.md:103","AGENTS.md:104"]]}
+    ]
+  },
+  {
+    "repo": "ollama/ollama",
+    "commit": "d7fd72193fbf113ddf97411fc404be3962f33584",
+    "sha256": "2960b160642f9dec05b51219ac864241329f81b70352e5ab20cc3d4a889f566e",
+    "source": "READU ollama_latest_478",
+    "targets": [
+      {"id": "epochs", "alert": "alert-1a5a79ed2f752403", "terms": ["epochs", "1", "6"],
+       "sites": [["cmd/bench/README.md:58"], ["cmd/bench/bench.go:272"]]},
+      {"id": "max-tokens", "alert": "alert-e3d1f161cd903bad", "terms": ["max-tokens", "0", "200"],
+       "sites": [["cmd/bench/README.md:59"], ["cmd/bench/bench.go:273"]]},
+      {"id": "prompt", "alert": "alert-a3a6efdc1162e76d", "terms": ["-p", "DefaultPrompt"],
+       "sites": [["cmd/bench/README.md:63"], ["cmd/bench/bench.go:277"], ["cmd/bench/bench.go:44"]]},
+      {"id": "format", "alert": "alert-84e3af88f2126d20", "terms": ["format", "benchstat", "markdown"],
+       "sites": [["cmd/bench/README.md:66"], ["cmd/bench/bench.go:280"]]}
+    ]
+  },
+  {
+    "repo": "Significant-Gravitas/AutoGPT",
+    "commit": "50689218edea4599db8ca638270eadea99924bf9",
+    "sha256": "cab7922d306c328b8722270035befd6fc7f741907408b3355949a50f7022a509",
+    "source": "READU AutoGPT_latest_949",
+    "targets": [
+      {"id": "core-api-duration", "alert": "alert-a814da71b2f19fcc", "terms": ["10s", "5m"],
+       "sites": [["autogpt_platform/backend/load-tests/README.md:164"], ["autogpt_platform/backend/load-tests/core-api-load-test.js:12"]]},
+      {"id": "graph-duration", "alert": "alert-847ebea9e7a157da", "terms": ["2m", "5m"],
+       "sites": [["autogpt_platform/backend/load-tests/README.md:175"], ["autogpt_platform/backend/load-tests/graph-execution-load-test.js:22"]]},
+      {"id": "platform-duration", "alert": "alert-6685c1fee8fb816e", "terms": ["2m", "5m"],
+       "sites": [["autogpt_platform/backend/load-tests/README.md:192"], ["autogpt_platform/backend/load-tests/scenarios/comprehensive-platform-load-test.js:26"]]}
+    ]
+  },
+  {
+    "repo": "facebook/react",
+    "commit": "870cccd656bc0188c04ef8b53e8f7f1b78d486d9",
+    "sha256": "c4b7493e6fa38c08862c0abd683e3dcf132a81baea23b0d3f133a286e753ff35",
+    "source": "READU react_latest_146",
+    "package": "compiler/packages/babel-plugin-react-compiler",
+    "targets": [
+      {"id": "validation-pass", "alert": "alert-2db91b0756eef3cf", "terms": ["ValidateNoImpureValuesInRender.ts", "ValidateNoImpureFunctionsInRender.ts"],
+       "sites": [["compiler/packages/babel-plugin-react-compiler/docs/passes/48-validateNoImpureValuesInRender.md:4", "compiler/packages/babel-plugin-react-compiler/docs/passes/README.md:219"],
+                 ["compiler/packages/babel-plugin-react-compiler/src/Validation/ValidateNoImpureFunctionsInRender.ts:23", "compiler/packages/babel-plugin-react-compiler/src/Entrypoint/Pipeline.ts:99"]]}
+    ]
+  }
+]

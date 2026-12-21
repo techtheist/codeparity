@@ -1,0 +1,138 @@
+[
+  {
+    "suite": "icpc",
+    "id": "4862",
+    "kind": "coordinated",
+    "rule": "comment-param",
+    "path": "core/common/src/main/java/alluxio/collections/FieldIndex.java",
+    "before": {
+      "sha256": "b8a249666fd1b9f5fa9e52e5e01982fe987f861a378363dbc081538fc666e401",
+      "line": 44,
+      "implementation": 47
+    },
+    "after": {
+      "sha256": "6b487338e0ec14a62b99ceb758a17cb7a2f2704d4d972368640ec9a37fe4542f",
+      "line": 44,
+      "implementation": 47
+    }
+  },
+  {
+    "suite": "codoc",
+    "id": "train-74",
+    "kind": "coordinated",
+    "rule": "comment-param",
+    "path": "chainer/training/extensions/value_observation.py",
+    "before": {
+      "sha256": "5af31a1e9aff75209ff043748020e66b6a5a276350dad8bc669a8b669631ba6d",
+      "line": 10,
+      "implementation": 6
+    },
+    "after": {
+      "sha256": "d494e677b32580c2af22b5f6c1cc746d12ecf734e9eafb374c36022da7ed8fd6",
+      "line": 10,
+      "implementation": 6
+    }
+  },
+  {
+    "suite": "codoc",
+    "id": "train-1186",
+    "kind": "coordinated",
+    "rule": "comment-param",
+    "path": "readthedocs/redirects/querysets.py",
+    "before": {
+      "sha256": "b272421abc878a0965a30a59c7930f58a1368daa6ec40ba1660ca2d60482718a",
+      "line": 43,
+      "implementation": 36
+    },
+    "after": {
+      "sha256": "6367a4fe7ce5769d3446b43cbc9f48e5065dff35255a1902a695fe1c2300ac03",
+      "line": 49,
+      "implementation": 42
+    }
+  },
+  {
+    "suite": "codoc",
+    "id": "train-157",
+    "kind": "coordinated",
+    "rule": "comment-param",
+    "path": "jina/orchestrate/deployments/__init__.py",
+    "before": {
+      "sha256": "17a9c22c76865d4dd21a7a68938797f5fac4163e7c5e0077b9c13edb5803d3d2",
+      "line": 491,
+      "implementation": 485
+    },
+    "after": {
+      "sha256": "e5619debd3e454f51975cb8b170acfab704243fb96cf6e67e57ba35b3797f73f",
+      "line": 486,
+      "implementation": 480
+    }
+  },
+  {
+    "suite": "codoc",
+    "id": "train-1439",
+    "kind": "persistent",
+    "rule": "comment-param-default",
+    "path": "src/datasets/dataset_dict.py",
+    "before": {
+      "sha256": "25e871ab7f2ede1c882cb237471f7a640e919fe32d5958500cfd17ae0b49d252",
+      "line": 423,
+      "implementation": 390
+    },
+    "after": {
+      "sha256": "bba4f156798be074a20f8981e72ac5d7e669d5bacfda588e4bcdc65dcb09dc6a",
+      "line": 430,
+      "implementation": 397
+    }
+  },
+  {
+    "suite": "pybughive",
+    "id": "pandas-dev/pandas#14682",
+    "kind": "persistent",
+    "rule": "comment-param-default",
+    "path": "pandas/tseries/index.py",
+    "before": {
+      "sha256": "232c095d1775558e9429ea58d701a63ee3e55f5fae2ecfab17a5bd0e8e71c93c",
+      "line": 2046,
+      "implementation": 2028
+    },
+    "after": {
+      "sha256": "debc0e983e6dc374ac29e65a397c917fe455c01212c9d72e2773fc672337cfff",
+      "line": 2046,
+      "implementation": 2028
+    }
+  },
+  {
+    "suite": "pybughive",
+    "id": "pandas-dev/pandas#14682",
+    "kind": "persistent",
+    "rule": "comment-param-default",
+    "path": "pandas/tseries/index.py",
+    "before": {
+      "sha256": "232c095d1775558e9429ea58d701a63ee3e55f5fae2ecfab17a5bd0e8e71c93c",
+      "line": 2095,
+      "implementation": 2072
+    },
+    "after": {
+      "sha256": "debc0e983e6dc374ac29e65a397c917fe455c01212c9d72e2773fc672337cfff",
+      "line": 2095,
+      "implementation": 2072
+    }
+  },
+  {
+    "suite": "codoc",
+    "id": "train-253",
+    "kind": "repair",
+    "rule": "comment-param-default",
+    "path": "research/deep_speech/decoder.py",
+    "before": {
+      "sha256": "059c19017de9b2bf03d3c47befbada0bb56cd82603f81b1dada2518083e127e5",
+      "line": 39,
+      "implementation": 33
+    },
+    "after": {
+      "sha256": "9a29431a5b4cf92d89b120be693af07bb0a6d8b6e40b2ac69676608a9b22c919",
+      "line": 36,
+      "implementation": 30
+    }
+  }
+]

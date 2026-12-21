@@ -1,0 +1,26 @@
+{
+  "icpc.csv": {
+    "url": "https://raw.githubusercontent.com/USI-INF-Software/ICPC2019-code-comment-inconsistencies/fce8bdbb465a3fbcf2a09caa3a08dcd9add581a0/rq2/tagged-commits.csv",
+    "sha256": "0084386c0408ce2974313f2511f25fbac19dd29760b3cca7b8860f8483a71e9a"
+  },
+  "codoc.tgz": {
+    "url": "https://codeload.github.com/kunpai/codocbench/tar.gz/ee0256da15a07dcf265d5313fe51a269aa7268e0",
+    "sha256": "15aeacbc60ecb80d3fa2908797799d29faa360376980ac7abe243c470462ca15"
+  },
+  "pybug.tgz": {
+    "url": "https://codeload.github.com/pybughive/pybughive/tar.gz/b62d56c19395c31eda9b9071ed6ad79cbf07f990",
+    "sha256": "e12784708efdf0fd773861fd7a655a51cbcea0acb967845ff7cddec6d4f40e29"
+  },
+  "d4j.tgz": {
+    "url": "https://codeload.github.com/rjust/defects4j/tar.gz/8c16da8230843cdc918eaf4ddb449637f02b83c6",
+    "sha256": "06465504cf7c71387a602ae044af581b88e3f1f3e4f0046ab8a486181efed896"
+  },
+  "items.jsonl": {
+    "url": "https://huggingface.co/datasets/promptless-research/dogbench-dev/resolve/f8e5dd2040414810cc79e8f77167c84a12d76932/items.jsonl",
+    "sha256": "fd3c4707b67418da605edcadc47ff11da6c4412e0eafbea76ae855f4830412ef"
+  },
+  "outcomes.jsonl": {
+    "url": "https://huggingface.co/datasets/promptless-research/dogbench-dev/resolve/f8e5dd2040414810cc79e8f77167c84a12d76932/outcomes.jsonl",
+    "sha256": "48481665c0887a64a136a34dd7dc6d07c96dac3ed33716b674d538277b3efcce"
+  }
+}

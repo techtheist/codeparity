@@ -1,0 +1,83 @@
+[package]
+name = "codeparity"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "codeparity"
+build = "scripts/build.rs"
+
+[dependencies]
+anyhow = "1"
+clap = {version = "4", features = ["derive", "env"]}
+serde_json = "1"
+dirs = "6"
+sha2 = "0.10"
+tempfile = "3"
+regex = "1"
+fancy-regex = "0.16"
+toml = "0.9"
+tree-sitter = "0.25"
+tree-sitter-rust = "0.24"
+tree-sitter-python = "0.25"
+tree-sitter-java = "0.23"
+tree-sitter-go = "0.25"
+tree-sitter-javascript = "0.25"
+tree-sitter-typescript = "0.23"
+serde = { version = "1", features = ["derive"] }
+globset = "0.4"
+shlex = "1"
+strsim = "0.11"
+similar = "2"
+percent-encoding = "2"
+ureq = {version="2",default-features=false,features=["json"]}
+ort = {version="=2.0.0-rc.12",default-features=false,features=["std","load-dynamic","api-23"]}
+tokenizers = {version="0.22",default-features=false,features=["fancy-regex"]}
+getrandom = "0.4"
+
+[build-dependencies]
+sha2 = "0.10"
+
+[features]
+research = []
+
+[[bin]]
+name = "codeparity-research"
+path = "eval/behavior/main.rs"
+required-features = ["research"]
+
+[[test]]
+name = "behavior"
+path = "eval/behavior/tests.rs"
+required-features = ["research"]
+
+[[example]]
+name = "evaluate"
+path = "eval/runner/native.rs"
+
+# Enforce Engram’s Rust and Clippy checks in the offline test pipeline.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+cast_lossless = "warn"
+cloned_instead_of_copied = "warn"
+explicit_iter_loop = "warn"
+implicit_clone = "warn"
+inefficient_to_string = "warn"
+manual_let_else = "warn"
+manual_string_new = "warn"
+match_wildcard_for_single_variants = "warn"
+redundant_closure_for_method_calls = "warn"
+redundant_else = "warn"
+semicolon_if_nothing_returned = "warn"
+uninlined_format_args = "warn"
+unnested_or_patterns = "warn"
+implicit_saturating_sub = "warn"
+needless_continue = "warn"
+mutex_atomic = "warn"
+rc_buffer = "warn"
+string_lit_chars_any = "warn"
+large_types_passed_by_value = "warn"

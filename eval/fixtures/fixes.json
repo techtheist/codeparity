@@ -1,0 +1,68 @@
+[
+  {
+    "repo": "huggingface/open-r1",
+    "fix": "f7b8e527e8a42e5f1ec6031cdad52bd32a39bc5e",
+    "parent": "fb1b4c4e3fa3d76711e2739971d5a6bdc41def11",
+    "path": "src/open_r1/generate.py",
+    "line": 157,
+    "implementation": 156,
+    "rule": "cli-help-default",
+    "before": "9ae6d334cb1737168cad0b822ecdf6cac59bcb1dea607252ebbff020241e6c68",
+    "after": "091297ce0cdcb2410874d4496a5eba27f0dbf73cc898cad3705ae57c7e87f809"
+  },
+  {
+    "repo": "entropia/engelsystem",
+    "fix": "f446f0da7d114bbbc01538d80e31e5f86dbbd217",
+    "parent": "fef5d77443c95371b44b660873790800649cc576",
+    "path": "resources/assets/js/sticky-headers.js",
+    "line": 5,
+    "implementation": 8,
+    "rule": "comment-param",
+    "before": "ebb3bd8c45267bf1af2c12a0029e55250092ac84f818a1387af927ddd6ed5856",
+    "after": "1cdc15086e7ea4d971aaba2f6eea3a5e0298425f8d3c19e8573e3a33eb30e119"
+  },
+  {
+    "repo": "fossabot/eur-lex-lib",
+    "fix": "770ddd93b2e6d8e7afae0e44e0518bd9ce293640",
+    "parent": "9c9b3da8e03ff4ef11081a6c2300411e31098850",
+    "path": "src/parser/mod.rs",
+    "line": 3,
+    "implementation": 19,
+    "rule": "rust-doc-link",
+    "before": "a83842640e160fdf21f9482f59da85a390ba18f9b8b977ceee342db729822d9d",
+    "after": "8c5772fc5a4ae6c863135d01aef48613506ae818f7a61e5ad97d1bda1767eb53"
+  },
+  {
+    "repo": "apache/storm",
+    "fix": "f68b4c6362e45af5b6cc7569e6d37982220947cd",
+    "parent": "bc79b4a8d757a3191a85815877345d38710c73e2",
+    "path": "storm-core/src/jvm/org/apache/storm/topology/BasicOutputCollector.java",
+    "line": 59,
+    "implementation": 61,
+    "rule": "comment-param",
+    "before": "dcc33384bfc70b6f6cb9e7fbdecaf94fa4df7e53a556d27d6628db6a73bbad0c",
+    "after": "9b2194ec281f0ed8ff3ad4cf4436db2c2e33eb9c461b51e611e2997e0627d273"
+  },
+  {
+    "repo": "apache/hbase",
+    "fix": "7e599428d347e0b175495fbfdb04468948d2149a",
+    "parent": "619e0fdab88ab0599ef157b430e85ac0752eb6c7",
+    "path": "hbase-server/src/main/java/org/apache/hadoop/hbase/regionserver/HRegionServer.java",
+    "line": 1273,
+    "implementation": 1276,
+    "rule": "comment-param",
+    "before": "e03a718b84dce68572e423eab000340be22a69b2f372208c305292979f620121",
+    "after": "55311e6bbe733d3aa522548604edfa383de1d8bcd1a17117c7e609ca0d0edad9"
+  },
+  {
+    "repo": "apache/commons-vfs",
+    "fix": "7164356266dd4aede516c1c82a9501936cdb7543",
+    "parent": "ff150f46a65b0fa797b2464a06a3c4df2a2766f0",
+    "path": "core/src/main/java/org/apache/commons/vfs2/provider/AbstractFileObject.java",
+    "line": 181,
+    "implementation": 189,
+    "rule": "comment-param",
+    "before": "adc4bf44489df12cf45155c32a35569278f226a65be832501912860eacdf995e",
+    "after": "2cc61f764a09e38c11836c6cfe4efbbc8db3dbe95867a77ef109e00102358a30"
+  }
+]

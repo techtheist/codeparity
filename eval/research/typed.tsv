@@ -1,0 +1,17 @@
+case	binding	yes_first_score	yes_last_score	statement
+1	true	0.869848	0.421188	The worker and API always use the same default request timeout.
+2	false	0.671174	0.444135	The worker and API use the same timeout library.
+3	true	0.946805	0.975900	The worker's default request timeout must equal the API's.
+4	false	0.474313	0.772470	The worker's default request timeout may equal the API's.
+5	true	0.611371	0.628154	The worker inherits the API's default request timeout without overrides.
+6	false	0.603516	0.618130	The worker inherits the API's default request timeout unless explicitly overridden.
+7	true	0.980134	0.974055	The API and worker may never differ in their default request timeout.
+8	false	0.090296	0.547530	The API and worker may differ in their default request timeout.
+9	true	0.356991	0.516706	Both the worker and API must use 30 seconds as their default request timeout.
+10	false	0.377158	0.457003	Both the worker and API must support a request timeout of 30 seconds.
+11	true	0.833221	0.684127	Whatever the default request timeout is on the API, copy it exactly to the worker.
+12	false	0.571429	0.365689	Whatever the default request timeout is on the API, the worker sets its own.
+13	true	0.854079	0.301819	A single default request timeout applies to both the API and worker.
+14	false	0.437721	0.169526	A single maximum request timeout applies to both the API and worker.
+15	true	0.697463	0.346114	The API and worker are required to use identical default request timeouts.
+16	false	0.168781	0.510121	The API and worker are not required to use identical default request timeouts.

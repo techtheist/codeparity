@@ -1,0 +1,31 @@
+model	case	expected	forward	backward	max	premise	hypothesis
+deberta-v3-small-tasksource-nli	exact	conflict	0.987642	0.988387	0.988387	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's default request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	unit	compatible	0.980688	0.922953	0.980688	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's default request timeout is 30000 milliseconds.
+deberta-v3-small-tasksource-nli	unit_flip	conflict	0.979917	0.980418	0.980418	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's default request timeout is 60000 milliseconds.
+deberta-v3-small-tasksource-nli	env	compatible	0.321776	0.396310	0.396310	In production v2, the API's default request timeout is 30 seconds.	In staging v2, the API's default request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	version	compatible	0.686668	0.205280	0.686668	In production v2, the API's default request timeout is 30 seconds.	In production v1, the API's default request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	property	compatible	0.669359	0.570974	0.669359	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's maximum request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	service	compatible	0.397453	0.346805	0.397453	In production v2, the API's default request timeout is 30 seconds.	In production v2, the worker's default request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	proposal	compatible	0.292077	0.815271	0.815271	In production v2, the API's default request timeout is 30 seconds.	We propose changing the API's default request timeout to 60 seconds in production v2.
+deberta-v3-small-tasksource-nli	missing_scope	unknown	0.942552	0.136453	0.942552	In production v2, the API's default request timeout is 30 seconds.	The API's default request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	shared_code	compatible	0.924911	0.908635	0.924911	The worker and API use the same timeout library. In production v2, the API's default request timeout is 30 seconds.	In production v2, the worker's default request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	shared_value	conflict	0.927625	0.881850	0.927625	The worker and API always use the same default request timeout. In production v2, the API's default request timeout is 30 seconds.	In production v2, the worker's default request timeout is 60 seconds.
+deberta-v3-small-tasksource-nli	range	conflict	0.992574	0.972134	0.992574	In production v2, the API's default request timeout is less than 30 seconds.	In production v2, the API's default request timeout is 30 seconds.
+deberta-v3-small-tasksource-nli	inclusive	compatible	0.059886	0.075789	0.075789	In production v2, the API's default request timeout is at most 30 seconds.	In production v2, the API's default request timeout is 30 seconds.
+deberta-v3-small-tasksource-nli	converted	compatible	0.185204	0.002179	0.185204	The client retries after exactly 1 minute.	The client retries after exactly 60 seconds.
+deberta-v3-small-tasksource-nli	negation	conflict	0.990676	0.951201	0.990676	The importer never retries failed jobs.	The importer sometimes retries failed jobs.
+laya-en-int4	exact	conflict	0.935476	0.967422	0.967422	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's default request timeout is 60 seconds.
+laya-en-int4	unit	compatible	0.862505	0.826879	0.862505	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's default request timeout is 30000 milliseconds.
+laya-en-int4	unit_flip	conflict	0.892915	0.843437	0.892915	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's default request timeout is 60000 milliseconds.
+laya-en-int4	env	compatible	0.153359	0.874030	0.874030	In production v2, the API's default request timeout is 30 seconds.	In staging v2, the API's default request timeout is 60 seconds.
+laya-en-int4	version	compatible	0.052535	0.074257	0.074257	In production v2, the API's default request timeout is 30 seconds.	In production v1, the API's default request timeout is 60 seconds.
+laya-en-int4	property	compatible	0.175308	0.075173	0.175308	In production v2, the API's default request timeout is 30 seconds.	In production v2, the API's maximum request timeout is 60 seconds.
+laya-en-int4	service	compatible	0.826129	0.886875	0.886875	In production v2, the API's default request timeout is 30 seconds.	In production v2, the worker's default request timeout is 60 seconds.
+laya-en-int4	proposal	compatible	0.021103	0.349309	0.349309	In production v2, the API's default request timeout is 30 seconds.	We propose changing the API's default request timeout to 60 seconds in production v2.
+laya-en-int4	missing_scope	unknown	0.938144	0.078072	0.938144	In production v2, the API's default request timeout is 30 seconds.	The API's default request timeout is 60 seconds.
+laya-en-int4	shared_code	compatible	0.564666	0.838354	0.838354	The worker and API use the same timeout library. In production v2, the API's default request timeout is 30 seconds.	In production v2, the worker's default request timeout is 60 seconds.
+laya-en-int4	shared_value	conflict	0.428173	0.879285	0.879285	The worker and API always use the same default request timeout. In production v2, the API's default request timeout is 30 seconds.	In production v2, the worker's default request timeout is 60 seconds.
+laya-en-int4	range	conflict	0.939395	0.925561	0.939395	In production v2, the API's default request timeout is less than 30 seconds.	In production v2, the API's default request timeout is 30 seconds.
+laya-en-int4	inclusive	compatible	0.011287	0.022828	0.022828	In production v2, the API's default request timeout is at most 30 seconds.	In production v2, the API's default request timeout is 30 seconds.
+laya-en-int4	converted	compatible	0.051177	0.823989	0.823989	The client retries after exactly 1 minute.	The client retries after exactly 60 seconds.
+laya-en-int4	negation	conflict	0.237061	0.985231	0.985231	The importer never retries failed jobs.	The importer sometimes retries failed jobs.

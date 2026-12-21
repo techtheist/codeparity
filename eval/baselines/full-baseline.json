@@ -1,0 +1,171 @@
+{
+  "schema": "eval/1",
+  "timestamp": "2026-12-16T17:55:31.925637+00:00",
+  "selection": "17a9a39a12fee7bef56687b06950e3e71fa62c2c3e91c9147ced831d43a6283a",
+  "versions": {
+    "python": "3.14.6",
+    "code": "4271db29791eaa1bc3e08d8752e0accb836dd077e8298d80abb2d119e5fe453b",
+    "packages": {
+      "tree-sitter": "0.27.0",
+      "tree-sitter-language-pack": "2.2.0"
+    }
+  },
+  "jobs": 4,
+  "prepare_seconds": 1.679,
+  "scan_seconds": 21.739,
+  "seconds": 23.431,
+  "summary": {
+    "fixes": {
+      "selected": 6,
+      "complete": 6,
+      "skipped": 0,
+      "incomplete": 0,
+      "compared": 6,
+      "flagged": 6,
+      "touched": 6,
+      "compared_on_edit": 6,
+      "gone_on_edit": 6,
+      "disappeared": 6,
+      "comparisons": {
+        "comment-param": 160,
+        "cli-help-default": 4,
+        "rust-doc-link": 9
+      },
+      "alerts": {
+        "comment-param": 4,
+        "cli-help-default": 1,
+        "rust-doc-link": 1
+      },
+      "fixes": {
+        "apache/hbase": "cleared",
+        "entropia/engelsystem": "cleared",
+        "apache/commons-vfs": "cleared",
+        "huggingface/open-r1": "cleared",
+        "apache/storm": "cleared",
+        "fossabot/eur-lex-lib": "cleared"
+      },
+      "total": 6,
+      "seconds": 0.192
+    },
+    "icpc": {
+      "selected": 500,
+      "complete": 476,
+      "skipped": 17,
+      "incomplete": 7,
+      "compared": 239,
+      "flagged": 32,
+      "touched": 7,
+      "compared_on_edit": 28,
+      "gone_on_edit": 7,
+      "disappeared": 8,
+      "comparisons": {
+        "comment-param": 12554,
+        "comment-value": 2
+      },
+      "alerts": {
+        "comment-param": 57
+      },
+      "total": 500,
+      "seconds": 1.969
+    },
+    "codoc": {
+      "selected": 2300,
+      "complete": 2164,
+      "skipped": 0,
+      "incomplete": 136,
+      "compared": 1242,
+      "flagged": 177,
+      "touched": 35,
+      "compared_on_edit": 638,
+      "gone_on_edit": 26,
+      "disappeared": 34,
+      "comparisons": {
+        "comment-param": 73320,
+        "comment-param-default": 2167,
+        "comment-return": 2
+      },
+      "alerts": {
+        "comment-param": 351,
+        "comment-param-default": 18
+      },
+      "total": 2300,
+      "seconds": 14.236
+    },
+    "dogbench": {
+      "selected": 175,
+      "complete": 106,
+      "skipped": 68,
+      "incomplete": 1,
+      "compared": 19,
+      "flagged": 2,
+      "touched": 0,
+      "compared_on_edit": 0,
+      "gone_on_edit": 0,
+      "disappeared": 0,
+      "comparisons": {
+        "comment-param": 676,
+        "rust-member": 17,
+        "comment-param-default": 2,
+        "rust-doc-link": 4
+      },
+      "alerts": {
+        "comment-param": 2
+      },
+      "outcomes": {
+        "patch": {
+          "selected": 123,
+          "complete": 80,
+          "flagged": 2
+        },
+        "abstain": {
+          "selected": 52,
+          "complete": 26,
+          "flagged": 0
+        }
+      },
+      "total": 175,
+      "seconds": 0.321
+    },
+    "defects4j": {
+      "selected": 854,
+      "complete": 820,
+      "skipped": 32,
+      "incomplete": 2,
+      "compared": 609,
+      "flagged": 2,
+      "touched": 0,
+      "compared_on_edit": 44,
+      "gone_on_edit": 0,
+      "disappeared": 0,
+      "comparisons": {
+        "comment-param": 32869
+      },
+      "alerts": {
+        "comment-param": 2
+      },
+      "total": 854,
+      "seconds": 3.481
+    },
+    "pybughive": {
+      "selected": 149,
+      "complete": 140,
+      "skipped": 8,
+      "incomplete": 1,
+      "compared": 70,
+      "flagged": 19,
+      "touched": 1,
+      "compared_on_edit": 3,
+      "gone_on_edit": 1,
+      "disappeared": 1,
+      "comparisons": {
+        "comment-param": 5292,
+        "comment-param-default": 875
+      },
+      "alerts": {
+        "comment-param": 33
+      },
+      "total": 149,
+      "seconds": 1.505
+    }
+  }
+}

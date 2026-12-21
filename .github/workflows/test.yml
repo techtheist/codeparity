@@ -1,0 +1,40 @@
+name: Test CodeParity
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - name: Prepare Rust dependencies
+        run: |
+          rustup component add clippy rustfmt
+          cargo fetch --locked
+      - name: Run model-free tests
+        run: bash scripts/test.sh --quick
+      - name: CodeParity CI gate
+        run: |
+          cargo run --quiet --locked --offline --bin codeparity -- \
+            scan . --max-findings 0 --min-evidence-resolution 60
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Exercise the CLI, MCP and evaluation runner
+        run: bash eval/test.sh
+      - name: Test direct installation and native launcher offline
+        run: bash scripts/release/test.sh
