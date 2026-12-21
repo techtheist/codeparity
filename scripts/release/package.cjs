@@ -47,9 +47,11 @@ if (mode === 'native') {
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'codeparity-npm-'));
   try {
     fs.copyFileSync('scripts/release/codeparity.cjs', path.join(stage, 'codeparity.cjs'));
+    fs.copyFileSync('LICENSE', path.join(stage, 'LICENSE'));
     const manifest = {
       name: 'codeparity', version, description: 'Repository consistency analyzer',
-      repository: 'github:techtheist/codeparity', engines: { node: '>=20' },
+      repository: { type: 'git', url: 'git+https://github.com/techtheist/codeparity.git' },
+      license: 'MIT', engines: { node: '>=20' },
       bin: { codeparity: 'codeparity.cjs' }, files: ['codeparity.cjs'], binaries,
     };
     fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(manifest, null, 2));

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing published release tag to rebuild, including v
+        description: Published GitHub tag to rebuild before npm publication (build only)
         type: string
         required: true
 
@@ -75,6 +75,8 @@ jobs:
   attach:
     needs: [verify, binaries]
     runs-on: ubuntu-24.04
+    outputs:
+      archive_sha256: ${{ steps.archive.outputs.sha256 }}
     permissions:
       contents: write
     steps:
@@ -87,9 +89,50 @@ jobs:
           pattern: codeparity-*
           merge-multiple: true
           path: target/distribution/${{ env.TAG }}
-      - name: Verify checksums and build the npm archive
-        run: node scripts/release/package.cjs npm "$TAG"
+      - id: archive
+        name: Verify checksums and build the npm archive
+        run: |
+          node scripts/release/package.cjs npm "$TAG"
+          archive="target/distribution/$TAG/codeparity-${TAG#v}.tgz"
+          echo "sha256=$(sha256sum "$archive" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Protect binaries pinned by published npm versions
+        shell: bash
+        run: |
+          curl -fsS --retry 3 https://registry.npmjs.org/codeparity |
+            jq -e --arg version "${TAG#v}" '
+              if (.versions | type) != "object" then error("Invalid npm registry response")
+              elif .versions | has($version) then error("Already published to npm. Use a new version.")
+              else true end'
       - name: Attach the binaries, checksums, npm archive and installers
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" "target/distribution/$TAG/"* --clobber
+  publish-npm:
+    needs: attach
+    if: github.event_name == 'release' && github.repository == 'techtheist/codeparity'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Verify the archive from the latest GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_SHA256: ${{ needs.attach.outputs.archive_sha256 }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$TAG" == "$latest" ]] || { echo "Latest release is $latest, refusing to publish $TAG"; exit 1; }
+          archive="codeparity-${TAG#v}.tgz"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern "$archive"
+          echo "$ARCHIVE_SHA256  $archive" | sha256sum -c -
+          tar -xOf "$archive" package/package.json |
+            jq -e --arg version "${TAG#v}" --arg repo "git+https://github.com/$GITHUB_REPOSITORY.git" '
+              .name == "codeparity" and .version == $version and .repository.url == $repo'
+      - name: Publish codeparity to npm via OIDC
+        run: npm publish "./codeparity-${TAG#v}.tgz" --access public --ignore-scripts --provenance

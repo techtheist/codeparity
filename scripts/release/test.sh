@@ -9,7 +9,7 @@ trap 'rm -rf "$work"' EXIT
 work=$(cd "$work" && pwd -P)
 export HOME="$work/home" CODEPARITY_BIN_DIR="$work/bin" CODEPARITY_HOME="$work/cache"
 mkdir -p "$HOME" "$work/bin" "$work/target/release"
-cp Cargo.toml install.sh install.ps1 "$work"
+cp Cargo.toml LICENSE install.sh install.ps1 "$work"
 cp -R scripts "$work"
 cp target/release/codeparity "$work/target/release"
 cd "$work"
@@ -92,6 +92,17 @@ launch() {
     npx --offline --yes --package="$FIXTURES/codeparity-$version.tgz" codeparity "$@"
 }
 export npm_config_cache="$work/npm-cache"
+archive="$FIXTURES/codeparity-$version.tgz"
+tar -xOf "$archive" package/LICENSE | cmp LICENSE -
+tar -xOf "$archive" package/package.json | node -e '
+  const manifest = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+  const assert = require("node:assert/strict");
+  assert.equal(manifest.name, "codeparity");
+  assert.equal("v" + manifest.version, process.env.RELEASE_TAG);
+  assert.equal(manifest.repository.url, "git+https://github.com/techtheist/codeparity.git");
+  assert.equal(manifest.license, "MIT");
+'
+npm publish "$archive" --dry-run --offline --access public --ignore-scripts
 NODE_OPTIONS="--require=$work/mock.cjs" launch --version | grep -Fx "codeparity $version"
 # The verified cache must support a second invocation with downloads disabled.
 echo "global.fetch = () => { throw new Error('unexpected download'); }" > mock.cjs
