@@ -72,7 +72,8 @@ pub(super) fn check(repo: &Repo, a: &mut Audit) {
 fn skip(s: &str) -> bool {
     s.starts_with("    ") || s.starts_with(['\t', '>']) || s.contains("<!--")
 }
-fn unfenced(src: &str) -> impl Iterator<Item = (usize, &str)> {
+/// Yield one-based Markdown lines outside fenced blocks.
+pub fn unfenced(src: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut block: Option<&str> = None;
     numbered(src).filter(move |(_, s)| {
         let marker = fence(s).map(|x| x.0);

@@ -68,7 +68,13 @@ fn sarif_run(r: &Value) -> Value {
         results.push(result);
     }
     let mut props = json!({"coverage":r["coverage"],"errors":r["errors"]});
-    for key in ["scope", "analysis", "file_groups"] {
+    for key in [
+        "scope",
+        "analysis",
+        "file_groups",
+        "dismissed",
+        "unused_dismissals",
+    ] {
         if let Some(value) = r.get(key) {
             props[key] = value.clone();
         }
@@ -155,6 +161,12 @@ fn page(r: &Value) -> String {
         rows.len(),
         files.len()
     )];
+    if let Some(dismissed) = r["dismissed"].as_array() {
+        out.push(format!(
+            "<p>Dismissed path references {}</p>",
+            dismissed.len()
+        ));
+    }
     for error in list(&r["errors"]) {
         out.push(format!(
             r#"<p class="alert">{} · {}</p>"#,

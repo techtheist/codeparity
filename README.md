@@ -61,6 +61,8 @@ By default, `review` looks for a running local chat server and sends it selected
 
 The terminal shows up to ten findings. Use `--full` to see them all, or `--format json` to process the results in a script.
 
+If a guide mentions a hypothetical folder, [dismiss that reference](docs/scan.md#dismiss-an-illustrative-path) with its ID and a reason. Commit the dismissal file to share the decision with CI.
+
 CodeParity [checks its own pull requests](docs/ci-gate.md) with a CI gate that requires zero findings and at least 60% evidence resolution.
 
 ```sh

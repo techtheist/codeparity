@@ -43,13 +43,19 @@ cargo run --quiet --locked --offline --bin codeparity -- \
 
 A nonzero exit fails the step. To block merges, make the job a required status check in your repository rules. The full working-tree scan needs no Git history, model or previous scan.
 
+## Share reviewed exceptions
+
+For intentional paths in documentation, [dismiss individual references](scan.md#dismiss-an-illustrative-path) and commit `.codeparity/dismissals.toml`. Review changes to this file alongside the docs. A fresh checkout applies the same decisions without a saved report or cache. Git comparisons use the file from the selected tip.
+
+The gate counts a finding whenever any of its references remain active. Dismissals leave evidence resolution unchanged. A malformed file fails the scan. Add `--no-dismissals` to the gate to count every selected finding.
+
 ## Start with an existing backlog
 
 If the repository already has findings, save a complete JSON report on the base branch. After switching to the proposed change, check only new finding fingerprints. Use the same CodeParity version for both scans.
 
 ```sh
 # On the base branch
-codeparity scan . --format json > ../base.json
+codeparity scan . --no-dismissals --format json > ../base.json
 
 # On the proposed branch
 codeparity scan . --baseline ../base.json --new-only --max-findings 0

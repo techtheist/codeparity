@@ -134,6 +134,10 @@ pub fn scan(
     // Linked JSON, manifests and missing targets can change without a change in the source list.
     scenarios::repository::check(&repo, &mut a);
     scenarios::python::check(&repo, &mut a);
+    let apply_view = |repo: &Repo, report: &mut Value| -> Result<()> {
+        filters.apply(report);
+        crate::dismissals::apply(repo, report, options.is_some_and(|o| o.no_dismissals))
+    };
     let mut h = Sha256::new();
     h.update(env!("SCAN_ID"));
     h.update(serde_json::to_vec(&(
@@ -163,7 +167,7 @@ pub fn scan(
     {
         p.update(35, "Reused matching syntax and comment index");
         old["hit"] = json!(true);
-        filters.apply(&mut old["report"]);
+        apply_view(&repo, &mut old["report"])?;
         return Ok(old);
     }
     p.update(
@@ -229,7 +233,7 @@ pub fn scan(
     if links {
         result["report"]["links"] = Value::Array(a.links);
     }
-    filters.apply(&mut result["report"]);
+    apply_view(&repo, &mut result["report"])?;
     p.update(
         35,
         &format!("Ranked {} distinct evidence pairs", packets.len()),

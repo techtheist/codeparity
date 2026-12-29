@@ -37,13 +37,14 @@ The analyzer checks the full tip to retain unchanged counterpart evidence, then 
 ## Static filters and evidence
 
 ```sh
-codeparity scan ../base --format json > base.json
+codeparity scan ../base --no-dismissals --format json > base.json
 codeparity scan ../head --baseline base.json --new-only --format sarif > delta.sarif
 codeparity scan . --changed src/app.py --changed README.md --format json
 codeparity scan . --comment-map --links --format json > ../evidence.json
 ```
 
 - `--baseline` accepts a complete, unfiltered working-tree report from `scan` or `review` (`review/1`). Choose the same project and CodeParity version. It labels static findings as `new` or `existing` in JSON and sets the corresponding SARIF baseline state. Model assessments are excluded.
+- `scan`, `review` and MCP honor [dismissed path references](scan.md#dismiss-an-illustrative-path). Use `scan --no-dismissals` for an unfiltered baseline.
 - `--new-only` requires a baseline and hides known fingerprints. A value can change without changing the fingerprint. Use the Git selectors or `--changed` when reviewing edits to existing issues.
 - `--changed` selects findings citing an exact repository-relative path. Repeat it for additional paths. In a Git scan, these filters narrow the findings already selected by revision. Coverage and ranked evidence still describe the original scan scope. Filtered reports and Git scans cannot replace the previous complete working-tree baseline.
 - `--comment-map` includes the source text and attachment ranges of indexed comments. `--links` includes individual positive links. Either requires `--format json` and rebuilds the index to collect detailed evidence. These fields cover the entire indexed snapshot, even when findings are filtered. Keep the resulting files private.

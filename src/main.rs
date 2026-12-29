@@ -1,6 +1,7 @@
 use codeparity::{ranking, scenarios};
 mod cache;
 mod cli;
+mod dismissals;
 mod gate;
 mod grouping;
 mod history;
@@ -40,6 +41,11 @@ fn main() -> Result<ExitCode> {
     let paths = Paths::new(args.cache_retention_days)?;
     cache::cleanup(&paths);
     let (workspace, analysis) = match args.cmd {
+        Action::Dismiss { root, ids, reason } => {
+            let _cache_guard = cache::reading(&paths)?;
+            dismissals::record(&paths, &root, &ids, &reason, &mut progress)?;
+            return Ok(ExitCode::SUCCESS);
+        }
         Action::Scan {
             ref workspace,
             ref options,

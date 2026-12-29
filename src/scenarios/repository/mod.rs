@@ -6,7 +6,7 @@ use markdown::fence;
 pub use markdown::{contents, reference_section};
 pub use markdown::{historical, prose};
 mod citations;
-pub use citations::citations;
+pub use citations::{citations, unfenced};
 mod agents;
 mod defaults;
 mod environment;

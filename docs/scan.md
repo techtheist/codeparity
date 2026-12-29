@@ -14,6 +14,24 @@ codeparity scan ../project --format sarif > findings.sarif
 
 To review a pull request, run `codeparity scan . --base origin/main --head HEAD` at the repository root. The [Git comparison](review.md#pull-requests-and-commits) shows findings touching changed files. You can also [compare a checkout against a saved report](#compare-two-revisions) or [set a CI gate](ci-gate.md).
 
+## Dismiss an illustrative path
+
+A guide may ask readers to open a folder in a fictional project. When a `doc-path-missing` finding is intentional, copy the **dismiss ID** next to its line. Replace the example ID below with yours.
+
+```sh
+codeparity scan . --full
+codeparity dismiss 918e1bf2d3ac --reason "Folder belongs to the tutorial project"
+codeparity scan .
+```
+
+Pass several IDs before `--reason` to dismiss them together. Use `--root ../project` when running `dismiss` from another directory. The command rescans the working tree offline and writes only if every ID matches one active reference and the scan completes.
+
+Commit `.codeparity/dismissals.toml` to share the exceptions. Each entry identifies the guide, target, rule and a hash that includes the source line and its enclosing Markdown `#` headings. Inserting lines above the reference preserves the ID. Changing the wording, target or heading brings it back for review. Another mention of the same folder stays visible. Identical lines under identical headings are ambiguous and receive no ID.
+
+Remove an entry to undo it. A complete working-tree scan flags unused entries so you can remove them before the same text returns. Run `codeparity scan . --no-dismissals` to inspect all references without editing the file. Only inline path findings support dismissal. Broken Markdown links still report normally.
+
+In JSON, look for `dismiss_id` on evidence locations, `dismissed` for matched entries and lines, and `unused_dismissals` for unmatched entries. Reports with applied dismissals are filtered and leave local history unchanged. Use `--no-dismissals` to save an unfiltered baseline.
+
 ## Trace comments to code
 
 ```sh
@@ -64,7 +82,7 @@ Run the same CodeParity version against two checkouts of the same project, or re
 ```sh
 set -eu
 tool=codeparity
-"$tool" scan ../base --format json > base.json
+"$tool" scan ../base --no-dismissals --format json > base.json
 "$tool" scan ../head --format json > head.json
 "$tool" scan ../head --baseline base.json --new-only --format sarif > new.sarif
 "$tool" scan ../head --baseline base.json --changed src/settings.rs --full

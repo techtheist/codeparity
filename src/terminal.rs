@@ -68,6 +68,7 @@ fn render(out: &mut impl Write, report: &Value) -> io::Result<()> {
             clean(&a["status"])
         )?;
     }
+    dismissal_summary(out, report)?;
     if let Some(reason) = model_failure(a) {
         writeln!(out, "Model unavailable · {}", clean(reason))?;
     }
@@ -183,6 +184,24 @@ fn pct(v: &Value) -> Option<f64> {
     (total > 0).then(|| 100. * number(&v["matched"]) as f64 / total as f64)
 }
 
+fn dismissal_summary(out: &mut impl Write, r: &Value) -> io::Result<()> {
+    let unused = count(&r["unused_dismissals"]);
+    if unused > 0 {
+        writeln!(
+            out,
+            "Unused dismissals  {unused} · check .codeparity/dismissals.toml"
+        )?;
+    }
+    let n = count(&r["dismissed"]);
+    if n > 0 {
+        writeln!(
+            out,
+            "Dismissed path references  {n} · .codeparity/dismissals.toml"
+        )?;
+    }
+    Ok(())
+}
+
 fn stats(out: &mut impl Write, r: &Value) -> io::Result<()> {
     let h = &r["health"];
     let a = &r["analysis"];
@@ -229,6 +248,7 @@ fn stats(out: &mut impl Write, r: &Value) -> io::Result<()> {
         "Model leads           {model:>6}    Scan errors          {:>6}",
         count(&r["errors"])
     )?;
+    dismissal_summary(out, r)?;
     if a["reason"] != "disabled" {
         writeln!(
             out,
@@ -647,6 +667,16 @@ fn grouped(
                 )?;
                 if full && let Some(fp) = row["fingerprint"].as_str() {
                     writeln!(out, "      ID {fp} · {}", md(&row["subject"]))?;
+                }
+                for site in row["evidence"].as_array().into_iter().flatten() {
+                    if let Some(id) = site["dismiss_id"].as_str() {
+                        writeln!(
+                            out,
+                            "      L{} · dismiss ID {}",
+                            site["line"],
+                            &id[..crate::dismissals::SHORT]
+                        )?;
+                    }
                 }
             }
             if !text && first.kind() != "model_lead" {

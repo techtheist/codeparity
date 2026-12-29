@@ -131,6 +131,9 @@ pub struct McpOptions {
 
 #[derive(clap::Args)]
 pub struct ScanOptions {
+    /// Report all selected references, including those dismissed in this repository.
+    #[arg(long)]
+    pub no_dismissals: bool,
     /// Compare with an earlier complete JSON report of this project.
     #[arg(long)]
     pub baseline: Option<PathBuf>,
@@ -152,6 +155,18 @@ pub struct ScanOptions {
 
 #[derive(Subcommand)]
 pub enum Action {
+    /// Record selected doc-path-missing references in .codeparity/dismissals.toml.
+    Dismiss {
+        /// Reference IDs from the current working-tree scan.
+        #[arg(required = true, value_name = "ID")]
+        ids: Vec<String>,
+        /// Why these paths are intentional.
+        #[arg(long)]
+        reason: String,
+        /// Repository to rescan.
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+    },
     /// Run offline static checks on a working tree, PR or commit.
     Scan {
         #[command(flatten)]

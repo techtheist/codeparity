@@ -54,6 +54,9 @@ impl Gate {
                 .len();
             passed &= count <= max;
             details.push(format!("findings {count} (max {max})"));
+            if let Some(dismissed) = report["dismissed"].as_array() {
+                details.push(format!("dismissed references {}", dismissed.len()));
+            }
         }
         if let Some(min) = self.min_evidence_resolution {
             let metric = &report["health"]["metrics"]["resolution"];

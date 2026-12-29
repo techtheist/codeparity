@@ -223,3 +223,216 @@ fn scan_gate_resolves_ambiguous_names_with_attached_docs() {
     .unwrap();
     assert!(gate("100").status.success());
 }
+
+fn path_report(root: &str) -> Value {
+    let out = run(&["scan", root, "--format", "json"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+#[test]
+fn dismiss_only_the_selected_reference_across_fresh_checkouts() {
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path().to_str().unwrap();
+    let example = "## Example layout\n\nOpen `demo/`.\n";
+    let guide = repo.path().join("README.md");
+    fs::write(&guide, example).unwrap();
+    let raw = path_report(root);
+    let id = raw["findings"][0]["evidence"][0]["dismiss_id"]
+        .as_str()
+        .unwrap();
+    let short = &id[..12];
+    let text = run(&["scan", root]);
+    assert!(String::from_utf8_lossy(&text.stdout).contains(short));
+    let out = run(&[
+        "dismiss",
+        short,
+        "--root",
+        root,
+        "--reason",
+        "Illustrative folder",
+    ]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // A clean runner needs only the tracked files, even with CRLF and a line shift.
+    let clone = tempfile::tempdir().unwrap();
+    let root = clone.path().to_str().unwrap();
+    let config = ".codeparity/dismissals.toml";
+    fs::create_dir(clone.path().join(".codeparity")).unwrap();
+    fs::copy(repo.path().join(config), clone.path().join(config)).unwrap();
+    let guide = clone.path().join("README.md");
+    fs::write(
+        &guide,
+        format!("Intro\r\n{}", example.replace('\n', "\r\n")),
+    )
+    .unwrap();
+    let gate = run(&["scan", root, "--max-findings", "0", "--format", "json"]);
+    assert!(gate.status.success());
+    let filtered: Value = serde_json::from_slice(&gate.stdout).unwrap();
+    assert_eq!(
+        filtered["dismissed"][0]["entry"]["reason"],
+        "Illustrative folder"
+    );
+    assert_eq!(filtered["dismissed"][0]["line"], 4);
+    assert_eq!(filtered["filtered"], true);
+    assert_eq!(filtered["coverage"]["total_findings"], 0);
+    assert_eq!(filtered["coverage"]["context_findings"], 1);
+    assert_eq!(filtered["health"]["metrics"], raw["health"]["metrics"]);
+    let base = clone.path().join("baseline.json");
+    fs::write(&base, gate.stdout).unwrap();
+    let baseline = ["scan", root, "--baseline", base.to_str().unwrap()];
+    assert_eq!(run(&baseline).status.code(), Some(1));
+    let complete = run(&["scan", root, "--no-dismissals", "--format", "json"]);
+    fs::write(&base, complete.stdout).unwrap();
+    assert!(run(&baseline).status.success());
+    let audit = run(&["scan", root, "--no-dismissals", "--max-findings", "0"]);
+    assert_eq!(audit.status.code(), Some(3));
+
+    // The second citation has the same fingerprint as the dismissed one.
+    fs::write(
+        &guide,
+        format!("{example}\n## Setup\n\nOpen `demo/`.\nOpen `config/`."),
+    )
+    .unwrap();
+    let out = run(&["scan", root, "--max-findings", "0", "--format", "json"]);
+    assert_eq!(out.status.code(), Some(3));
+    let mixed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(mixed["coverage"]["total_findings"], 2);
+    let demo = mixed["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["subject"] == "demo")
+        .unwrap();
+    assert_eq!(demo["fingerprint"], raw["findings"][0]["fingerprint"]);
+    assert_eq!(demo["evidence"].as_array().unwrap().len(), 1);
+    assert_eq!(demo["evidence"][0]["line"], 7);
+    assert_ne!(demo["evidence"][0]["dismiss_id"], id);
+    let sarif = run(&["scan", root, "--format", "sarif"]);
+    let sarif: Value = serde_json::from_slice(&sarif.stdout).unwrap();
+    let results = sarif["runs"][0]["results"].as_array().unwrap();
+    assert_eq!(results.len(), 2);
+    assert!(
+        results
+            .iter()
+            .any(|r| r["locations"][0]["physicalLocation"]["region"]["startLine"] == 7)
+    );
+    for changed in [
+        example.replace("Open", "Inspect"),
+        example.replace("demo/", "new/"),
+        example.replace("Example layout", "Setup"),
+    ] {
+        fs::write(&guide, changed).unwrap();
+        let reopened = path_report(root);
+        assert_eq!(reopened["coverage"]["total_findings"], 1);
+        assert_eq!(reopened["unused_dismissals"][0]["id"], id);
+    }
+    fs::write(&guide, format!("{example}Open `demo/`.\n")).unwrap();
+    let ambiguous = path_report(root);
+    let sites = ambiguous["findings"][0]["evidence"].as_array().unwrap();
+    assert_eq!(sites.len(), 2);
+    assert!(sites.iter().all(|e| e.get("dismiss_id").is_none()));
+    assert!(
+        !run(&["dismiss", short, "--root", root, "--reason", "ambiguous"])
+            .status
+            .success()
+    );
+    fs::write(&guide, example).unwrap();
+    fs::create_dir(clone.path().join("demo")).unwrap();
+    let resolved = path_report(root);
+    assert_eq!(resolved["coverage"]["total_findings"], 0);
+    assert_eq!(resolved["unused_dismissals"][0]["id"], id);
+}
+
+#[test]
+fn dismiss_batches_are_atomic_and_reapplied_on_cache_hits() {
+    let repo = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let root = repo.path().to_str().unwrap();
+    let config = repo.path().join(".codeparity/dismissals.toml");
+    fs::write(
+        repo.path().join("README.md"),
+        "Open `one/` and `two/`.\n[Guide](missing.md)",
+    )
+    .unwrap();
+    let invoke = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_codeparity"))
+            .env("CODEPARITY_HOME", home.path())
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let scan = || invoke(&["scan", ".", "--format", "json"]);
+    let before: Value = serde_json::from_slice(&scan().stdout).unwrap();
+    let ids: Vec<_> = before["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|f| f["evidence"][0]["dismiss_id"].as_str())
+        .collect();
+    assert_eq!(ids.len(), 2);
+    let broken = repo.path().join("broken.py");
+    fs::write(&broken, "def broken(").unwrap();
+    assert!(
+        !invoke(&["dismiss", ids[0], "--reason", "Example"])
+            .status
+            .success()
+    );
+    assert!(!config.exists());
+    fs::remove_file(broken).unwrap();
+    for args in [
+        vec!["dismiss", ids[0], "000000000000", "--reason", "Examples"],
+        vec!["dismiss", ids[0], ids[0], "--reason", "Examples"],
+        vec!["dismiss", ids[0], "--reason", " "],
+    ] {
+        assert!(!invoke(&args).status.success());
+        assert!(!config.exists());
+    }
+    assert!(
+        invoke(&["dismiss", ids[0], ids[1], "--reason", "Examples"])
+            .status
+            .success()
+    );
+    let after: Value = serde_json::from_slice(&scan().stdout).unwrap();
+    assert_eq!(after["cache"]["index_hit"], true);
+    assert_eq!(after["dismissed"].as_array().unwrap().len(), 2);
+    assert_eq!(after["coverage"]["total_findings"], 1);
+    assert_eq!(after["findings"][0]["rule"], "doc-link-missing");
+    fs::write(&config, "version = 99").unwrap();
+    assert_eq!(scan().status.code(), Some(1));
+    assert!(invoke(&["scan", "--no-dismissals"]).status.success());
+    fs::remove_file(config).unwrap();
+    let restored: Value = serde_json::from_slice(&scan().stdout).unwrap();
+    assert_eq!(restored["cache"]["index_hit"], true);
+    assert_eq!(restored["findings"], before["findings"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn dismissals_never_follow_symlinks() {
+    let repo = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let root = repo.path().to_str().unwrap();
+    fs::write(repo.path().join("README.md"), "Open `app/`.").unwrap();
+    let raw = path_report(root);
+    let id = raw["findings"][0]["evidence"][0]["dismiss_id"]
+        .as_str()
+        .unwrap();
+    std::os::unix::fs::symlink(outside.path(), repo.path().join(".codeparity")).unwrap();
+    assert!(!run(&["scan", root]).status.success());
+    assert!(
+        !run(&["dismiss", id, "--root", root, "--reason", "demo"])
+            .status
+            .success()
+    );
+    assert!(!outside.path().join("dismissals.toml").exists());
+}
