@@ -583,7 +583,8 @@ pub(super) fn check(repo: &Repo, modules: &Map<&Path, Module>, a: &mut Audit) {
         examples(doc, src, &resolved, a);
     }
     for doc in [Path::new("index.html"), Path::new("docs/index.html")] {
-        if repo.root.join(doc).is_file()
+        if repo.in_scope(doc)
+            && repo.root.join(doc).is_file()
             && let Some(src) = repo.read(doc, a)
         {
             examples(doc, &src, &resolved, a);

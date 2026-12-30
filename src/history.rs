@@ -137,7 +137,10 @@ pub fn publish(
         }
         return emit(reports);
     }
-    let key = runtime::hash(root.canonicalize()?.as_os_str().as_encoded_bytes());
+    let mut key = runtime::hash(root.canonicalize()?.as_os_str().as_encoded_bytes());
+    if reports[0]["tracked_only"] == true {
+        key = runtime::hash(format!("tracked-only:{key}").as_bytes());
+    }
     let dir = paths.cache.join("history");
     runtime::private(&dir)?;
     let _lock = paths.lock(&format!("history-{key}.lock"))?;

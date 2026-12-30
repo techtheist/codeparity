@@ -24,7 +24,7 @@ struct Filter {
     new_only: bool,
 }
 impl Filter {
-    fn load(opts: &ScanOptions) -> Result<Self> {
+    fn load(opts: &ScanOptions, tracked_only: bool) -> Result<Self> {
         let mut paths = BTreeSet::new();
         for name in &opts.changed {
             let path = Path::new(name);
@@ -45,7 +45,7 @@ impl Filter {
         let previous = opts
             .baseline
             .as_deref()
-            .map(baseline)
+            .map(|p| baseline(p, tracked_only))
             .transpose()
             .context("Invalid scan filter or baseline")?;
         Ok(Self {
@@ -89,7 +89,7 @@ impl Filter {
     }
 }
 /// Reject partial or filtered reports, since their missing fingerprints could look like new findings.
-fn baseline(path: &Path) -> Result<BTreeSet<String>> {
+fn baseline(path: &Path, tracked_only: bool) -> Result<BTreeSet<String>> {
     let data: Value = serde_json::from_slice(&fs::read(path)?)?;
     ensure!(
         (data["schema"] == "audit/1" || data["schema"] == "review/1")
@@ -97,6 +97,10 @@ fn baseline(path: &Path) -> Result<BTreeSet<String>> {
             && data["complete"] == true
             && data["filtered"] == false,
         "expected a complete, unfiltered JSON baseline"
+    );
+    ensure!(
+        (data["tracked_only"] == true) == tracked_only,
+        "baseline must use the same --tracked-only setting"
     );
     let items = data["findings"]
         .as_array()
@@ -117,16 +121,23 @@ pub fn scan(
     root: &Path,
     revision: Option<&Snapshot>,
     cache: &Path,
-    refresh: bool,
+    index: &crate::cli::IndexOptions,
     options: Option<&ScanOptions>,
     p: &mut Progress,
 ) -> Result<Value> {
-    let filters = options.map(Filter::load).transpose()?.unwrap_or_default();
+    let filters = options
+        .map(|opts| Filter::load(opts, index.tracked_only))
+        .transpose()?
+        .unwrap_or_default();
     let links = options.is_some_and(|o| o.links);
     let notes = options.is_some_and(|o| o.comment_map);
     p.update(12, "Reading source and documentation");
     let mut a = Audit::default();
-    let mut repo = Repo::discover(root, true, &mut a);
+    let tracked = index
+        .tracked_only
+        .then(|| crate::revisions::tracked_paths(root))
+        .transpose()?;
+    let mut repo = Repo::discover_scoped(root, true, &mut a, tracked);
     if let Some(rev) = revision {
         repo.scope = rev.scope.clone();
         repo.old = Some(rev.old.clone());
@@ -135,11 +146,15 @@ pub fn scan(
     scenarios::repository::check(&repo, &mut a);
     scenarios::python::check(&repo, &mut a);
     let apply_view = |repo: &Repo, report: &mut Value| -> Result<()> {
+        if index.tracked_only {
+            report["tracked_only"] = json!(true);
+        }
         filters.apply(report);
         crate::dismissals::apply(repo, report, options.is_some_and(|o| o.no_dismissals))
     };
     let mut h = Sha256::new();
     h.update(env!("SCAN_ID"));
+    h.update([u8::from(index.tracked_only)]);
     h.update(serde_json::to_vec(&(
         &repo.scope,
         &repo.lockfiles,
@@ -153,7 +168,7 @@ pub fn scan(
         hashes.insert(path, hash);
     }
     let key = format!("{:x}", h.finalize());
-    if !refresh
+    if !index.refresh
         && !notes
         && !links
         && a.errors.is_empty()
@@ -179,8 +194,9 @@ pub fn scan(
     );
     scenarios::syntax::check(&repo, &mut a);
     let changes = ranking::changed_lines(&repo);
-    let mut packets = ranking::candidates(&repo, &a, changes.as_ref());
-    scenarios::syntax::health(&repo, &mut a, &packets);
+    let candidates = ranking::collect_candidates(&repo, &a);
+    scenarios::syntax::health(&repo, &mut a, &candidates);
+    let mut packets = ranking::order(candidates, changes.as_ref());
     let mut report = a.report(&repo, false);
     if let Some(changes) = changes {
         let paths = changes.keys().map(PathBuf::from).collect();

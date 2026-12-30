@@ -91,6 +91,12 @@ fn contains(n: usize, note: &Value) -> bool {
     (number(&note["line"])..=number(&note["end_line"])).contains(&n)
 }
 pub fn candidates(repo: &Repo, a: &Audit, changes: Option<&Changes>) -> Vec<Value> {
+    order(collect_candidates(repo, a), changes)
+}
+
+/// Retain all eligible local claim sites for snapshot metrics. Only the
+/// inference queue is filtered by Git paths and deduplicated by content.
+pub fn collect_candidates(repo: &Repo, a: &Audit) -> Vec<(bool, Value)> {
     let mut rows = Vec::new();
     let mut groups = BTreeMap::new();
     let lines: BTreeMap<_, Vec<_>> = repo
@@ -246,7 +252,7 @@ pub fn candidates(repo: &Repo, a: &Audit, changes: Option<&Changes>) -> Vec<Valu
         }
         rows.push((lead,json!({"path":doc,"line":line,"end_line":line,"symbol":symbol,"comment":claim,"code_path":path,"code":code})));
     }
-    order(rows, changes)
+    rows
 }
 fn words(s: &str) -> BTreeSet<String> {
     let text = re!(r"([a-z])([A-Z])")
@@ -366,7 +372,7 @@ fn factors(p: &Value, lead: bool, edits: Option<&Changes>) -> BTreeMap<&'static 
     f.retain(|_, v| *v != 0);
     f
 }
-fn order(rows: Vec<(bool, Value)>, edits: Option<&Changes>) -> Vec<Value> {
+pub fn order(rows: Vec<(bool, Value)>, edits: Option<&Changes>) -> Vec<Value> {
     let mut heap = BinaryHeap::new();
     let mut entries = Vec::new();
     for (lead, p) in rows {

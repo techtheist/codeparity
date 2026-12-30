@@ -6,7 +6,26 @@ use std::{
 };
 use tree_sitter::{Node, Tree};
 
+/// Paths allowed by a Git index. Keep directories separate so a replacement
+/// file at a tracked directory's path cannot become a source of evidence.
+pub struct Tracked {
+    files: BTreeSet<PathBuf>,
+    directories: BTreeSet<PathBuf>,
+}
+
+impl Tracked {
+    pub fn new(files: BTreeSet<PathBuf>) -> Self {
+        let directories = files
+            .iter()
+            .flat_map(|file| file.ancestors().skip(1))
+            .map(Path::to_owned)
+            .collect();
+        Self { files, directories }
+    }
+}
+
 pub struct Repo {
+    tracked: Option<Tracked>,
     pub root: PathBuf,
     pub files: BTreeMap<PathBuf, String>,
     pub auxiliary: BTreeMap<PathBuf, String>,
@@ -133,7 +152,16 @@ impl Audit {
         });
         let refs = item["evidence"].as_array_mut().unwrap();
         for e in evidence {
-            if !refs.contains(&e) {
+            // Two mentions on a line share a location. Preserve that ambiguity
+            // even when the report groups the evidence under one fingerprint.
+            if rule == "doc-path-missing"
+                && e["role"] == "local reference"
+                && let Some(existing) = refs.iter_mut().find(|old| {
+                    old["path"] == e["path"] && old["line"] == e["line"] && old["role"] == e["role"]
+                })
+            {
+                existing["ambiguous"] = json!(true);
+            } else if !refs.contains(&e) {
                 refs.push(e);
             }
         }

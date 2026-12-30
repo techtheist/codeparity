@@ -86,7 +86,9 @@ pub fn declarations(raw: &str) -> Vec<(usize, String, String, usize)> {
         let name = m[1].trim_matches(['[', ']']);
         let mut description = m[m.len() - 1].to_string();
         let annotation = m.name("type").map_or("", |c| c.as_str());
-        if "False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split_whitespace().any(|k|name==k)||re!(r"(?i)\b(?:deprecated|removed|formerly|obsolete|no longer supported|renamed|previously|superseded|old name|historically)\b").is_match(&format!("{description} {annotation}")){continue}
+        if excluded_parameter(name, &description, annotation) {
+            continue;
+        }
         if DEFAULT.is_match(annotation) {
             if DEFAULT.is_match(&description) {
                 description.clear();
@@ -139,6 +141,12 @@ pub fn literal_default(description: &str, value: &str) -> Option<(String, bool)>
         return None;
     };
     Some((stated.to_string(), different))
+}
+
+fn excluded_parameter(name: &str, description: &str, annotation: &str) -> bool {
+    const KEYWORDS: &str = "False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield";
+    KEYWORDS.split_whitespace().any(|keyword| name == keyword)
+        || re!(r"(?i)\b(?:deprecated|removed|formerly|obsolete|no longer supported|renamed|previously|superseded|old name|historically)\b").is_match(&format!("{description} {annotation}"))
 }
 
 #[cfg(test)]

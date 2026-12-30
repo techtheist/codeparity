@@ -1,5 +1,5 @@
 //! An existing OpenAI-compatible HTTP server. Only connect to numeric loopback addresses.
-use super::{policy, review_prompt};
+use super::{ChatRequest, NamedSchema, ResponseFormat, policy, review_prompt};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 use std::{cell::Cell, net::SocketAddr, str::FromStr, time::Duration};
@@ -174,22 +174,29 @@ impl Endpoint {
         let id = self.model.as_ref().map_err(|e| anyhow::anyhow!("{e}"))?;
         let (prompt, evidence) = review_prompt(packet);
         let schema = policy::schema(packet);
-        let mut body = json!({
+        let schema_text = serde_json::to_string(&schema)?;
+        let body = json!({
             "model":id,"stream":false,"temperature":0,"max_tokens":512,
-            "messages":[{"role":"system","content":format!("{prompt}\nRespond only with one JSON object matching this schema. {schema}")},
+            "messages":[{"role":"system","content":format!("{prompt}\nRespond only with one JSON object matching this schema. {schema_text}")},
                         {"role":"user","content":evidence.to_string()}]
         });
         loop {
-            match self.format.get() {
-                Format::Schema => {
-                    body["response_format"] = json!({"type":"json_schema","json_schema":{"name":"assessment","strict":true,"schema":schema}});
-                }
-                Format::Object => body["response_format"] = json!({"type":"json_object"}),
-                Format::Plain => {
-                    body.as_object_mut().unwrap().remove("response_format");
-                }
-            }
-            let response = match self.request("POST", "chat/completions").send_json(&body) {
+            let response_format = match self.format.get() {
+                Format::Schema => Some(ResponseFormat::JsonSchema {
+                    json_schema: NamedSchema {
+                        name: "assessment",
+                        strict: true,
+                        schema: &schema,
+                    },
+                }),
+                Format::Object => Some(ResponseFormat::JsonObject { schema: None }),
+                Format::Plain => None,
+            };
+            let request = ChatRequest {
+                body: &body,
+                response_format,
+            };
+            let response = match self.request("POST", "chat/completions").send_json(request) {
                 Ok(r) => r,
                 Err(ureq::Error::Status(400 | 422, _)) => {
                     self.format.set(match self.format.get() {

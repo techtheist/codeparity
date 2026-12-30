@@ -145,12 +145,25 @@ impl Session {
         &self,
         prompt: &str,
         text: &str,
-        schema: Value,
+        schema: impl serde::Serialize,
         max_tokens: usize,
     ) -> Result<Value> {
-        let response:Value=self.agent.post(&format!("{}/v1/chat/completions",self.url)).set("Authorization",&format!("Bearer {}",self.token)).send_json(json!({
- "messages":[{"role":"system","content":prompt},{"role":"user","content":text}],
- "chat_template_kwargs":{"enable_thinking":false},"seed":1,"temperature":0,"max_tokens":max_tokens,"response_format":{"type":"json_object","schema":schema}}))?.into_json()?;
+        let body = json!({
+            "messages":[{"role":"system","content":prompt},{"role":"user","content":text}],
+            "chat_template_kwargs":{"enable_thinking":false},
+            "seed":1,"temperature":0,"max_tokens":max_tokens
+        });
+        let response: Value = self
+            .agent
+            .post(&format!("{}/v1/chat/completions", self.url))
+            .set("Authorization", &format!("Bearer {}", self.token))
+            .send_json(ChatRequest {
+                body: &body,
+                response_format: Some(ResponseFormat::JsonObject {
+                    schema: Some(schema),
+                }),
+            })?
+            .into_json()?;
         Ok(serde_json::from_str(
             response["choices"][0]["message"]["content"]
                 .as_str()
@@ -160,7 +173,7 @@ impl Session {
     }
     pub fn classify(&self, p: &Value) -> Result<Value> {
         let (prompt, packet) = review_prompt(p);
-        let row = self.request(&prompt, &packet.to_string(), policy::schema(p), 160)?;
+        let row = self.request(&prompt, &packet.to_string(), policy::schema(p), 256)?;
         Ok(policy::classify(&row, p))
     }
 }

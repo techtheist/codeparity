@@ -10,33 +10,104 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: draft-v${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  TAG: v${{ inputs.version }}
+
 jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require a matching stable version and release notes
+        run: |
+          actual=$(cargo metadata --locked --offline --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "codeparity") | .version')
+          [[ "$TAG" == "v$actual" ]] || exit 1
+          bash scripts/release/notes.sh "$TAG"
   tests:
     uses: ./.github/workflows/test.yml
+  binaries:
+    needs: [prepare, tests]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, asset: codeparity-linux-x64}
+          - {os: ubuntu-24.04-arm, asset: codeparity-linux-arm64}
+          - {os: macos-15, asset: codeparity-darwin-arm64}
+          - {os: macos-15-intel, asset: codeparity-darwin-x64}
+          - {os: windows-2025, asset: codeparity-win32-x64.exe}
+          - {os: windows-11-arm, asset: codeparity-win32-arm64.exe}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --release --locked --bin codeparity
+      - name: Stage and smoke-test the relocated binary
+        shell: bash
+        run: node scripts/release/package.cjs native "$TAG" "${{ matrix.asset }}"
+      - name: Check Windows discovery and CLI parsing
+        if: runner.os == 'Windows'
+        run: cargo +stable test --locked --test cli native_nested_rules_and_workflows_are_discovered
+      - name: Test Windows installation and replacement
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release/test.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ matrix.asset }}
+          path: target/distribution/${{ env.TAG }}/*
+          if-no-files-found: error
   draft:
-    needs: tests
+    needs: binaries
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Prepare notes and pin draft to the tested commit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: codeparity-*
+          merge-multiple: true
+          path: target/distribution/${{ env.TAG }}
+      - name: Verify binary checksums and build the npm launcher
+        run: node scripts/release/package.cjs npm "$TAG"
+      - name: Protect binaries pinned by published npm versions
+        shell: bash
+        run: |
+          curl -fsS --retry 3 https://registry.npmjs.org/codeparity |
+            jq -e --arg version "${TAG#v}" '
+              if (.versions | type) != "object" then error("Invalid npm registry response")
+              elif .versions | has($version) then error("Already published to npm. Use a new version.")
+              else true end'
+      - name: Sign provenance for all release assets
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: target/distribution/${{ env.TAG }}/*
+      - name: Stage a draft on the tested commit with all assets
         env:
-          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          actual=$(cargo metadata --locked --offline --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "codeparity") | .version')
-          [[ "$VERSION" == "$actual" ]] || { echo "Expected $actual"; exit 1; }
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected MAJOR.MINOR.PATCH"; exit 1; }
-          tag="v$VERSION"
-          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
-          if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
-            echo "Tag $tag already exists"
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+            echo "Tag $TAG already exists"
             exit 1
           fi
-          awk -v tag="$tag" '$1 == "##" {show = ($2 == tag); next} show' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "$tag" \
-            --notes "$(cat "$RUNNER_TEMP/notes.md")" --generate-notes
+          bash scripts/release/notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "target/distribution/$TAG/"* --draft --target "$GITHUB_SHA" \
+            --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes

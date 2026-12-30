@@ -46,6 +46,32 @@ pub fn visible_paths(root: &Path) -> Result<std::collections::HashSet<PathBuf>> 
         .collect())
 }
 
+/// Git supplies names only. Read tracked working files through normal discovery,
+/// without checkout, clean/smudge filters, or silently widening a failed query.
+pub fn tracked_paths(root: &Path) -> Result<codeparity::scenarios::Tracked> {
+    let git = Repo(root.to_owned());
+    ensure!(
+        git.text(&["rev-parse", "--show-prefix"])?.is_empty(),
+        "run --tracked-only at the repository root"
+    );
+    let listing = git.read(&["ls-files", "--cached", "--stage", "-z"])?;
+    let mut files = std::collections::BTreeSet::new();
+    for entry in std::str::from_utf8(&listing)
+        .context("Git paths must be UTF-8")?
+        .split_terminator('\0')
+    {
+        let (info, path) = entry.split_once('\t').context("invalid index entry")?;
+        ensure!(
+            info.ends_with(" 0"),
+            "resolve Git index conflicts before using --tracked-only"
+        );
+        if info.starts_with("100644 ") || info.starts_with("100755 ") {
+            files.insert(PathBuf::from(path));
+        }
+    }
+    Ok(codeparity::scenarios::Tracked::new(files))
+}
+
 impl Repo {
     /// Read local Git objects without hooks, lazy fetches or a caller-supplied work tree.
     fn command(&self) -> Command {

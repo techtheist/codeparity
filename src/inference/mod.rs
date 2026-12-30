@@ -8,6 +8,34 @@ pub mod endpoint;
 mod policy;
 pub mod server;
 
+// Serialize directly to the wire so the review schema keeps its field order.
+#[derive(serde::Serialize)]
+struct ChatRequest<'a, S> {
+    #[serde(flatten)]
+    body: &'a Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    response_format: Option<ResponseFormat<S>>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum ResponseFormat<S> {
+    JsonObject {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        schema: Option<S>,
+    },
+    JsonSchema {
+        json_schema: NamedSchema<S>,
+    },
+}
+
+#[derive(serde::Serialize)]
+struct NamedSchema<S> {
+    name: &'static str,
+    strict: bool,
+    schema: S,
+}
+
 fn review_prompt(p: &Value) -> (String, Value) {
     let mut prompt = include_str!("review.txt").trim().to_owned();
     let packet = policy::with_traces(p);

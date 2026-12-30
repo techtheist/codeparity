@@ -29,6 +29,7 @@ fn main() -> Result<ExitCode> {
     // SAFETY: this is the first operation in the single-threaded executable.
     unsafe { std::env::set_var("ORT_DISABLE_TELEMETRY", "1") };
     let args = Args::parse();
+    args.validate().unwrap_or_else(|err| err.exit());
     let interactive_review = match &args.cmd {
         Action::Review { workspace, .. } => matches!(
             workspace.report.format,
@@ -41,20 +42,20 @@ fn main() -> Result<ExitCode> {
     let paths = Paths::new(args.cache_retention_days)?;
     cache::cleanup(&paths);
     let (workspace, analysis) = match args.cmd {
-        Action::Dismiss { root, ids, reason } => {
+        Action::Dismiss {
+            root,
+            ids,
+            reason,
+            tracked_only,
+        } => {
             let _cache_guard = cache::reading(&paths)?;
-            dismissals::record(&paths, &root, &ids, &reason, &mut progress)?;
+            dismissals::record(&paths, &root, &ids, &reason, tracked_only, &mut progress)?;
             return Ok(ExitCode::SUCCESS);
         }
         Action::Scan {
             ref workspace,
             ref options,
         } => {
-            ensure!(
-                !(options.comment_map || options.links)
-                    || workspace.report.format == Some(ReviewFormat::Json),
-                "--comment-map and --links require --format json"
-            );
             progress.info(&format!(
                 "CodeParity · static scan · cache {}",
                 paths.cache.display()
@@ -65,10 +66,6 @@ fn main() -> Result<ExitCode> {
             ref workspace,
             ref config,
         } => {
-            ensure!(
-                config.limit > 0,
-                "review requires a positive --limit. Use codeparity scan for static analysis."
-            );
             progress.info(&format!(
                 "CodeParity · models {} · cache {}",
                 paths.models.display(),
@@ -99,11 +96,6 @@ fn main() -> Result<ExitCode> {
         index,
         report,
     } = workspace;
-    ensure!(
-        report.format.unwrap_or(ReviewFormat::Markdown) == ReviewFormat::Markdown
-            || !(report.full || report.output.is_some()),
-        "--full and --output require Markdown"
-    );
     let _cache_guard = cache::reading(&paths)?;
     let mut reports = Vec::new();
     if revisions.base.is_none() && revisions.commit.is_empty() {

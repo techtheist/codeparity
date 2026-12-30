@@ -72,6 +72,7 @@ fn sarif_run(r: &Value) -> Value {
         "scope",
         "analysis",
         "file_groups",
+        "tracked_only",
         "dismissed",
         "unused_dismissals",
     ] {
@@ -161,6 +162,9 @@ fn page(r: &Value) -> String {
         rows.len(),
         files.len()
     )];
+    if r["tracked_only"] == true {
+        out.push("<p>Tracked working files only</p>".to_owned());
+    }
     if let Some(dismissed) = r["dismissed"].as_array() {
         out.push(format!(
             "<p>Dismissed path references {}</p>",

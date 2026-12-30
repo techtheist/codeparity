@@ -6,6 +6,7 @@ intent, intermediate values or uncertain scope. A missing check alone proves not
 "Only X" restricts accepted cases. Rejecting some X is compatible. Raising an error rejects input.
 For conflict supply one concrete input using literal values, the expected result promised by the claim
 and the different actual result on that SAME input, scope, units and version. Use at most 40 characters
-per field. No invented defaults. If any of the three cannot be established, choose unknown.
+each for expected and actual. Allow 128 characters for input. Include all relevant conditions.
+No invented defaults. If any of the three cannot be established, choose unknown.
 For agrees or unknown leave input, expected and actual empty. Use none for an uncertain citation.
 Give a reason in at most 12 words.

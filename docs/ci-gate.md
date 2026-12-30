@@ -61,6 +61,8 @@ codeparity scan . --no-dismissals --format json > ../base.json
 codeparity scan . --baseline ../base.json --new-only --max-findings 0
 ```
 
+**Individual mentions and baselines.** `--new-only` compares grouped finding fingerprints. If the baseline contains a dismissed tutorial path, a new production mention of that same path in the same guide can share its fingerprint and stay hidden. Use a full gate or `--changed` without `--new-only` when every active mention must count. Use the same `--tracked-only` setting for both scans.
+
 For a [Git comparison](review.md#pull-requests-and-commits), `--base origin/main` selects findings touching changed files, including existing issues. Finding filters leave resolution scoped to the whole target snapshot. With multiple commits, each report must pass separately.
 
 ## Diagnose a failure
@@ -69,7 +71,7 @@ For a [Git comparison](review.md#pull-requests-and-commits), `--base origin/main
 | --- | --- |
 | 0 | The scan completed and all requested thresholds passed. |
 | 1 | The scan was incomplete or an operation failed. Check the errors before interpreting the scores. |
-| 2 | The CLI rejected the arguments, such as a percentage above 100. |
+| 2 | The CLI rejected the arguments, such as a percentage above 100, `--links` without JSON, or `--full` with JSON. |
 | 3 | The scan completed and at least one threshold failed. |
 
 Use `--full` to inspect every finding. A review lead needs human judgment. For low resolution, inspect functions whose `links` value is `unresolved_name` in `health.functions`. Add a precise reference, attached documentation or a test that clearly identifies the function.

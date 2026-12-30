@@ -2,117 +2,24 @@ name: Release
 on:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Published GitHub tag to rebuild before npm publication (build only)
-        type: string
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ github.ref_name }}
 
 jobs:
-  verify:
-    runs-on: ubuntu-24.04
-    outputs:
-      sha: ${{ steps.tag.outputs.sha }}
-    steps:
-      - id: tag
-        name: Resolve the published release to one commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          [[ "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" == false ]] || exit 1
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
-          [[ "$GITHUB_EVENT_NAME" != release || "$sha" == "$GITHUB_SHA" ]] || exit 1
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-  tests:
-    needs: verify
-    uses: ./.github/workflows/test.yml
-    with:
-      ref: ${{ needs.verify.outputs.sha }}
-  binaries:
-    needs: [verify, tests]
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: ubuntu-24.04, asset: codeparity-linux-x64}
-          - {os: ubuntu-24.04-arm, asset: codeparity-linux-arm64}
-          - {os: macos-15, asset: codeparity-darwin-arm64}
-          - {os: macos-15-intel, asset: codeparity-darwin-x64}
-          - {os: windows-2025, asset: codeparity-win32-x64.exe}
-          - {os: windows-11-arm, asset: codeparity-win32-arm64.exe}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.verify.outputs.sha }}
-          persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal
-      - run: cargo +stable build --release --locked --bin codeparity
-      - name: Stage and smoke-test the relocated binary
-        shell: bash
-        run: node scripts/release/package.cjs native "$TAG" "${{ matrix.asset }}"
-      - name: Test Windows installation and replacement
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./scripts/release/test.ps1
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.asset }}
-          path: target/distribution/${{ env.TAG }}/*
-          if-no-files-found: error
-  attach:
-    needs: [verify, binaries]
-    runs-on: ubuntu-24.04
-    outputs:
-      archive_sha256: ${{ steps.archive.outputs.sha256 }}
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.verify.outputs.sha }}
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: codeparity-*
-          merge-multiple: true
-          path: target/distribution/${{ env.TAG }}
-      - id: archive
-        name: Verify checksums and build the npm archive
-        run: |
-          node scripts/release/package.cjs npm "$TAG"
-          archive="target/distribution/$TAG/codeparity-${TAG#v}.tgz"
-          echo "sha256=$(sha256sum "$archive" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Protect binaries pinned by published npm versions
-        shell: bash
-        run: |
-          curl -fsS --retry 3 https://registry.npmjs.org/codeparity |
-            jq -e --arg version "${TAG#v}" '
-              if (.versions | type) != "object" then error("Invalid npm registry response")
-              elif .versions | has($version) then error("Already published to npm. Use a new version.")
-              else true end'
-      - name: Attach the binaries, checksums, npm archive and installers
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "target/distribution/$TAG/"* --clobber
   publish-npm:
-    needs: attach
-    if: github.event_name == 'release' && github.repository == 'techtheist/codeparity'
+    if: github.repository == 'techtheist/codeparity' && !github.event.release.prerelease
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      attestations: read
       id-token: write
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -120,19 +27,33 @@ jobs:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Verify the archive from the latest GitHub release
+      - name: Check the published assets against the signed draft and tag
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE_SHA256: ${{ needs.attach.outputs.archive_sha256 }}
         run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-          [[ "$TAG" == "$latest" ]] || { echo "Latest release is $latest, refusing to publish $TAG"; exit 1; }
+          [[ "$TAG" == "$latest" ]] || exit 1
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]] || exit 1
           archive="codeparity-${TAG#v}.tgz"
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern "$archive"
-          echo "$ARCHIVE_SHA256  $archive" | sha256sum -c -
-          tar -xOf "$archive" package/package.json |
-            jq -e --arg version "${TAG#v}" --arg repo "git+https://github.com/$GITHUB_REPOSITORY.git" '
-              .name == "codeparity" and .version == $version and .repository.url == $repo'
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" \
+            -p "$archive" -p 'install.sh' -p 'install.ps1' \
+            -p 'codeparity-darwin-*' -p 'codeparity-linux-*' -p 'codeparity-win32-*'
+          for asset in "$archive" install.sh install.ps1; do
+            gh attestation verify "$asset" -R "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/draft-release.yml" \
+              --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          done
+          tar -xOf "$archive" package/package.json > "$RUNNER_TEMP/manifest.json"
+          jq -e --arg version "${TAG#v}" --arg repo "git+https://github.com/$GITHUB_REPOSITORY.git" '
+            .name == "codeparity" and .version == $version and .repository.url == $repo and
+            (.binaries | length) == 6' "$RUNNER_TEMP/manifest.json"
+          for asset in codeparity-{darwin,linux}-{arm64,x64} codeparity-win32-{arm64,x64}.exe; do
+            digest=$(sha256sum "$asset" | cut -d ' ' -f1)
+            [[ "$(jq -er --arg name "$asset" '.binaries[$name]' "$RUNNER_TEMP/manifest.json")" == "$digest" ]] || exit 1
+            [[ "$(cat "$asset.sha256")" == "$digest  $asset" ]] || exit 1
+          done
       - name: Publish codeparity to npm via OIDC
         run: npm publish "./codeparity-${TAG#v}.tgz" --access public --ignore-scripts --provenance

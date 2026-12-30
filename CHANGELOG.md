@@ -1,5 +1,14 @@
 # CodeParity releases
 
+## v0.1.1
+
+- Dismiss individual illustrative paths with a reason and share the register through Git. Repeated targets on one line stay ambiguous. Use `scan --no-dismissals` for an audit or a complete baseline.
+- Limit `scan`, `review`, `dismiss` and the MCP launcher to tracked working files with `--tracked-only`. Existing working-tree commands still include eligible ignored and untracked files.
+- Check more clap examples in packages with a default binary and environment fallbacks. Keep claim coverage stable across Git scopes and point partial dismissals at the surviving guide in SARIF.
+- Invalid output flag combinations now exit 2. Prompt changes invalidate model answers. Existing unfiltered baselines still use finding fingerprints.
+- Give chat models more room to specify inputs and check incomplete assignments before reporting a conflict.
+- Stage binaries, checksums, installers and the npm archive together on a draft with signed build provenance.
+
 ## v0.1.0
 
 - Run `codeparity scan .` for an offline check of documentation, agent instructions, commands, configuration, code and tests.

@@ -110,6 +110,10 @@ fn inspect(repo: &Repo, a: &mut Audit, doc: &Path, row: usize, raw: &str, inline
         None,
     );
 }
+fn illustrative(prose: &str) -> bool {
+    re!(r"(?i)\b(?:creat(?:e|ed|ing)|generate\w*|output\w*|write\w*|written|save\w*|copy|mkdir|touch|install\w*|download\w*|sample|example|placeholder|optional|template|artifact\w*|outside the (?:repo|repository)|supply|external|git[- ]ignored)\b|https?://|\be\.g\.").is_match(prose)
+}
+
 pub(super) fn check(repo: &Repo, a: &mut Audit) {
     instructions(repo, a);
     exports(repo, a);
@@ -159,7 +163,9 @@ pub(super) fn check(repo: &Repo, a: &mut Audit) {
                 }
             }
             let plain = code().replace_all(raw, "");
-            if covered.contains(&(path_str(doc).to_owned(),row))||re!(r"(?i)\b(?:creat(?:e|ed|ing)|generate\w*|output\w*|write\w*|written|save\w*|copy|mkdir|touch|install\w*|download\w*|sample|example|placeholder|optional|template|artifact\w*|outside the (?:repo|repository)|supply|external|git[- ]ignored)\b|https?://|\be\.g\.").is_match(&plain){continue}
+            if covered.contains(&(path_str(doc).to_owned(), row)) || illustrative(&plain) {
+                continue;
+            }
             let stripped = links.replace_all(raw, "");
             for m in code().captures_iter(&stripped) {
                 let span = m.get(0).unwrap();

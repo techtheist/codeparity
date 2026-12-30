@@ -17,6 +17,21 @@ Keep detailed results, downloaded inputs and manual reviews local. Score generat
 
 To test a prepared CPU model and the live MCP cache, run `cargo build --offline --locked` and `python3.14 eval/tests/mcp_cache_live.py`. The [model setup](../docs/local-ai.md) is separate from the generated tests.
 
+## Independent review
+
+Keep new source families separate from the [development corpus](../docs/corpus.md), generated fixtures and previously inspected repositories. Freeze a representative sample of rule, path and line combinations before looking at the predictions. Include unflagged candidates and sample both positive and negative cases at their natural frequency. A site is positive if the rule's mismatch is present at that line. Two reviewers should judge the frozen sources independently and record their evidence privately. Use one license boundary per run.
+
+Store the following inputs locally under `data/reviews/`. No source text or human judgments belong in the committed benchmarks.
+
+- A manifest JSON array with `cohort` set to `independent`, original `source_id`, `revision`, `license`, `indexed_paths` (an array of confirmed eligible paths) and `report` (a relative filename) on each entry. Run `scan --no-dismissals --format json` on clean frozen checkouts with the same binary. Verify the checkout, rights and indexed paths before scoring.
+- Two JSON sheets, each with `cohort` set to `independent`, a distinct `reviewer` ID and a `sites` array. Include the same `source_id`, `revision` and `license` plus `path`, `rule`, one-based `line` and `label` on every site. Labels are `yes`, `no` or `unknown`.
+
+```sh
+python3.14 -B eval/runner/independent.py data/reviews/sources.json data/reviews/first.json data/reviews/second.json
+```
+
+The [scorer](runner/independent.py) matches a rule at any cited current-file site. It reports site-level precision and recall among jointly decided sites. Disputes, missing reports, unconfirmed paths and undecided labels stay unknown. Undefined ratios are null. Report the unknown count alongside denominators. The script cannot verify reviewer independence or sampling quality. No independent accuracy estimate is available yet.
+
 ## Evaluate real changes
 
 For whole repositories, see the [contradiction runner and results](studies/repositories.md). Use `bash scripts/eval.sh repositories --fetch --require-covered` to run the production checks.
@@ -32,7 +47,7 @@ From the project root, install stable Rust and a C/C++ compiler, run `cargo fetc
 bash scripts/eval.sh --fetch --prepare-only --jobs 6
 
 # Repeat offline after each change.
-bash scripts/eval.sh --require-fixes --require-checks --compare eval/baselines/baseline-300.json
+bash scripts/eval.sh --require-fixes --require-checks --compare eval/baselines/v0.1.1-default.json
 bash scripts/eval.sh scenarios
 bash scripts/eval.sh --suite fixes
 bash scripts/eval.sh --suite icpc --suite codoc --limit 20
@@ -43,7 +58,7 @@ bash scripts/eval.sh --full --suite pybughive
 
 # All 3,984 development rows. The initial fetch can take longer than five minutes.
 bash scripts/eval.sh --fetch --full --prepare-only
-bash scripts/eval.sh --full --require-fixes --require-checks --compare eval/baselines/baseline-full-v01.json
+bash scripts/eval.sh --full --require-fixes --require-checks --compare eval/baselines/v0.1.1-full.json
 bash scripts/eval.sh --full --review .local/eval/inspect.md
 ```
 
@@ -59,7 +74,20 @@ With cached inputs and four workers, the final Rust replay spent 17.64 seconds s
 
 The [generated fixtures](fixtures/static-cases.jsonl) store the old reports for 545 synthetic repositories. Run `cargo test --offline --locked --lib scenarios::parity` to replay them. Keep generated controls separate from reviewed repositories and the development corpus.
 
-## Current results
+## v0.1.1 development results
+
+The [default replay](baselines/v0.1.1-default.json) and [full replay](baselines/v0.1.1-full.json) use the same input digests as the historical runs below. These counts describe cases. One case can contain several alerts. The runner evaluates raw rules before CLI dismissal filtering.
+
+| Suite | Selected | Complete | Skipped | Incomplete | Compared | Flagged | Gone on edit |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Default | 1,230 | 1,109 | 100 | 21 | 671 | 210 | 23 |
+| Full | 3,984 | 3,712 | 125 | 147 | 2,343 | 774 | 79 |
+
+Both runs cleared 6/6 targeted fixes. Paired checks passed 7/7 on the default sample and 8/8 on the full sample. The separate generated stress suite cleared 300/300 repairs.
+
+The full replay flagged 525 more cases than the December 16 baseline. CoDocBench accounted for 453 of the increase, DogBench 47 and PyBugHive 25. Missing parameter documentation appeared in 330 complete CoDocBench cases and missing exception documentation in 292, with overlap possible. Of the 49 flagged DogBench cases, 44 included a missing Markdown link. The runner inspects selected files, so missing targets can reflect incomplete repository context. The pre-patch replay also flagged 774 cases. These counts cannot establish how often a real user would consider the alerts useful.
+
+## Historical development baseline, December 2026
 
 The default is **300 rows per suite**, capped at its available size. With four workers and verified local inputs the [default replay](baselines/baseline-300.json) took **7.59 s** including 6.42 s scanning. The [full replay](baselines/baseline-full-v01.json) took **24.14 s** including 22.43 s scanning. These times exclude initial downloads.
 

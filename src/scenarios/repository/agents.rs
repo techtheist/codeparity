@@ -190,15 +190,47 @@ fn guidance<'a>(
                 }
             }
         }
-        if let Some(m)=re!(r"(?i)^(?:[-*] )?(?:(allow|deny|disallow|forbid|never use|do not use|always use) (?:the )?(?:tool )?|((?:dis)?allowed[- ]tools|denied tools): *)\[?([\w.,` -]+?)\]?(?: tool)?[.!]?$").captures(raw.trim()){
- let allow=matches!(m.get(1).or_else(||m.get(2)).unwrap().as_str().to_lowercase().as_str(),"allow"|"always use"|"allowed-tools"|"allowed tools");
- for tool in m[3].split(','){
- let key=tool.trim().trim_matches('`').to_lowercase();
- if matches!(key.as_str(),"bash"|"read"|"write"|"edit"|"multiedit"|"glob"|"grep"|"webfetch"|"websearch"|"notebookedit"|"task"|"agent"|"shell"|"execute"|"terminal"){
- access.entry((folder,key)).or_default()[usize::from(!allow)].push(site(p,i,if allow{"allowed tool"}else{"denied tool"}));
- }
- }
- }
+        let directive = re!(
+            r"(?i)^(?:[-*] )?(?:(allow|deny|disallow|forbid|never use|do not use|always use) (?:the )?(?:tool )?|((?:dis)?allowed[- ]tools|denied tools): *)\[?([\w.,` -]+?)\]?(?: tool)?[.!]?$"
+        );
+        let Some(m) = directive.captures(raw.trim()) else {
+            continue;
+        };
+        let verb = m
+            .get(1)
+            .or_else(|| m.get(2))
+            .unwrap()
+            .as_str()
+            .to_lowercase();
+        let allow = matches!(
+            verb.as_str(),
+            "allow" | "always use" | "allowed-tools" | "allowed tools"
+        );
+        for tool in m[3].split(',') {
+            let key = tool.trim().trim_matches(char::from(96)).to_lowercase();
+            if matches!(
+                key.as_str(),
+                "bash"
+                    | "read"
+                    | "write"
+                    | "edit"
+                    | "multiedit"
+                    | "glob"
+                    | "grep"
+                    | "webfetch"
+                    | "websearch"
+                    | "notebookedit"
+                    | "task"
+                    | "agent"
+                    | "shell"
+                    | "execute"
+                    | "terminal"
+            ) {
+                let role = if allow { "allowed tool" } else { "denied tool" };
+                access.entry((folder, key)).or_default()[usize::from(!allow)]
+                    .push(site(p, i, role));
+            }
+        }
     }
 }
 #[derive(Clone)]
@@ -226,7 +258,8 @@ pub(super) fn check(repo: &Repo, a: &mut Audit) {
             }
             continue;
         }
-        let editor = matches!(path_str(parent(p)), ".cursor/rules" | ".windsurf/rules");
+        let editor =
+            [Path::new(".cursor/rules"), Path::new(".windsurf/rules")].contains(&parent(p));
         let folder = if editor {
             Path::new("")
         } else if matches!(name(p), "AGENTS.md" | "CLAUDE.md" | "GEMINI.md")

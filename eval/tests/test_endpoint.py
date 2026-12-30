@@ -83,6 +83,10 @@ class LocalEndpoint(unittest.TestCase):
         self.assertEqual(body["model"], "chat-local")
         self.assertFalse(body["stream"])
         self.assertEqual(body["response_format"]["type"], "json_schema")
+        schema = body["response_format"]["json_schema"]["schema"]
+        self.assertEqual(list(schema["properties"]), schema["required"])
+        self.assertLess(schema["required"].index("label"), schema["required"].index("actual"))
+        self.assertEqual(schema["properties"]["input"]["maxLength"], 128)
         self.assertIn("count", body["messages"][1]["content"])
         self.server.calls.clear()
         self.assertEqual(self.review("--endpoint", self.base, "--model", "chat-local")["cache_hits"], 1)

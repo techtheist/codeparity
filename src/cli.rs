@@ -98,8 +98,11 @@ pub struct ReportOptions {
 
 #[derive(clap::Args, Clone)]
 pub struct IndexOptions {
+    /// Read only Git-tracked working files, including their current edits.
+    #[arg(long, conflicts_with_all = ["base", "commit"])]
+    pub tracked_only: bool,
     /// Analysis language (currently en only).
-    #[arg(long, default_value = "en")]
+    #[arg(long, default_value = "en", value_parser = ["en"])]
     pub locale: String,
     /// Rebuild cached results.
     #[arg(long)]
@@ -157,6 +160,9 @@ pub struct ScanOptions {
 pub enum Action {
     /// Record selected doc-path-missing references in .codeparity/dismissals.toml.
     Dismiss {
+        /// Rescan only Git-tracked working files.
+        #[arg(long)]
+        tracked_only: bool,
         /// Reference IDs from the current working-tree scan.
         #[arg(required = true, value_name = "ID")]
         ids: Vec<String>,
@@ -208,6 +214,45 @@ pub enum ReviewFormat {
     Html,
 }
 
+impl Args {
+    /// Validate cross-option constraints before cache cleanup or workspace access.
+    pub fn validate(&self) -> Result<(), clap::Error> {
+        use clap::{CommandFactory, error::ErrorKind};
+        let invalid = |message: &str| Self::command().error(ErrorKind::ArgumentConflict, message);
+        let workspace = match &self.cmd {
+            Action::Scan { workspace, options } => {
+                if (options.comment_map || options.links)
+                    && workspace.report.format != Some(ReviewFormat::Json)
+                {
+                    return Err(invalid("--comment-map and --links require --format json"));
+                }
+                workspace
+            }
+            Action::Review { workspace, config } => {
+                if config.limit == 0 {
+                    return Err(invalid(
+                        "review requires a positive --limit. Use codeparity scan for static analysis.",
+                    ));
+                }
+                workspace
+            }
+            Action::Mcp { revisions, .. } if revisions.commit.len() > 1 => {
+                return Err(invalid(
+                    "MCP accepts one revision scope per server. Use scan for a commit list.",
+                ));
+            }
+            _ => return Ok(()),
+        };
+        let report = &workspace.report;
+        if !matches!(report.format, None | Some(ReviewFormat::Markdown))
+            && (report.full || report.output.is_some())
+        {
+            return Err(invalid("--full and --output require Markdown"));
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Args;
@@ -216,5 +261,37 @@ mod tests {
     #[test]
     fn command_arguments_are_consistent() {
         Args::command().debug_assert();
+    }
+    #[test]
+    fn documented_commands_parse_without_running_handlers() {
+        use clap::Parser;
+        let parse = |line: &str| {
+            let words = shlex::split(line).expect("literal shell example");
+            Args::try_parse_from(words).and_then(|args| args.validate())
+        };
+        for guide in [
+            include_str!("../README.md"),
+            include_str!("../docs/scan.md"),
+            include_str!("../docs/ci-gate.md"),
+            include_str!("../docs/review.md"),
+            include_str!("../docs/local-ai.md"),
+        ] {
+            let mut commands = 0;
+            for line in guide.lines() {
+                let line = line
+                    .strip_prefix("npx codeparity@latest ")
+                    .map_or_else(|| line.to_owned(), |args| format!("codeparity {args}"));
+                if line.starts_with("codeparity ") {
+                    let cmd = line.split(" > ").next().unwrap();
+                    let cmd = cmd.split(" | ").next().unwrap();
+                    parse(cmd).unwrap_or_else(|err| panic!("{cmd} {err}"));
+                    commands += 1;
+                }
+            }
+            assert!(commands > 0);
+        }
+        for line in ["codeparity retired .", "codeparity scan . --retired"] {
+            assert!(parse(line).is_err());
+        }
     }
 }

@@ -1,0 +1,231 @@
+{
+  "schema": "eval/1",
+  "timestamp": "2026-12-29T23:46:51.729373+00:00",
+  "selection": "31679214fa059022a40c42dc3290d086f2b5262751e384902a9fc50efba429ce",
+  "versions": {
+    "python": "3.14.11",
+    "code": "d7466cd9e26b1a09bed4311410fa7471c78ebbbf306efd17c65c584e79ed635c",
+    "packages": {
+      "tree-sitter": "0.25.10",
+      "tree-sitter-go": "0.25.0",
+      "tree-sitter-java": "0.23.5",
+      "tree-sitter-javascript": "0.25.0",
+      "tree-sitter-language": "0.1.9",
+      "tree-sitter-python": "0.25.0",
+      "tree-sitter-rust": "0.24.2",
+      "tree-sitter-typescript": "0.23.2"
+    }
+  },
+  "jobs": 4,
+  "prepare_seconds": 1.293,
+  "scan_seconds": 5.341,
+  "seconds": 6.639,
+  "summary": {
+    "fixes": {
+      "selected": 6,
+      "complete": 6,
+      "skipped": 0,
+      "incomplete": 0,
+      "compared": 6,
+      "flagged": 6,
+      "touched": 6,
+      "compared_on_edit": 6,
+      "gone_on_edit": 6,
+      "disappeared": 6,
+      "comparisons": {
+        "comment-param": 160,
+        "cli-help-default": 4,
+        "rust-doc-link": 9
+      },
+      "alerts": {
+        "comment-param": 4,
+        "cli-help-default": 1,
+        "rust-doc-link": 1
+      },
+      "fixes": {
+        "apache/hbase": "cleared",
+        "entropia/engelsystem": "cleared",
+        "apache/commons-vfs": "cleared",
+        "huggingface/open-r1": "cleared",
+        "apache/storm": "cleared",
+        "fossabot/eur-lex-lib": "cleared"
+      },
+      "checks": {},
+      "total": 6,
+      "seconds": 0.406
+    },
+    "icpc": {
+      "selected": 300,
+      "complete": 283,
+      "skipped": 11,
+      "incomplete": 6,
+      "compared": 146,
+      "flagged": 22,
+      "touched": 6,
+      "compared_on_edit": 18,
+      "gone_on_edit": 6,
+      "disappeared": 7,
+      "comparisons": {
+        "comment-param": 8764
+      },
+      "alerts": {
+        "comment-param": 37
+      },
+      "checks": {
+        "coordinated/4862/44": "passed"
+      },
+      "total": 500,
+      "seconds": 0.941
+    },
+    "codoc": {
+      "selected": 300,
+      "complete": 287,
+      "skipped": 0,
+      "incomplete": 13,
+      "compared": 169,
+      "flagged": 87,
+      "touched": 13,
+      "compared_on_edit": 83,
+      "gone_on_edit": 10,
+      "disappeared": 32,
+      "comparisons": {
+        "comment-param": 10231,
+        "python-doc-raises-missing": 250,
+        "comment-param-default": 825,
+        "python-doc-yield-missing": 4,
+        "python-doc-param-missing": 230,
+        "doc-example-arguments": 96,
+        "python-doc-param-type": 426,
+        "python-doc-return-missing": 31,
+        "python-doc-return-type": 60,
+        "python-doc-raises": 79,
+        "comment-return": 2,
+        "doc-example-keyword": 4
+      },
+      "alerts": {
+        "python-doc-raises-missing": 72,
+        "comment-param": 68,
+        "python-doc-yield-missing": 2,
+        "python-doc-param-missing": 125,
+        "python-doc-return-missing": 17,
+        "comment-param-default": 5
+      },
+      "checks": {
+        "coordinated/train-1186/43": "passed",
+        "coordinated/train-74/10": "passed",
+        "persistent/train-1439/423": "passed",
+        "coordinated/train-157/491": "passed"
+      },
+      "total": 2300,
+      "seconds": 1.574
+    },
+    "dogbench": {
+      "selected": 175,
+      "complete": 106,
+      "skipped": 68,
+      "incomplete": 1,
+      "compared": 65,
+      "flagged": 49,
+      "touched": 0,
+      "compared_on_edit": 0,
+      "gone_on_edit": 0,
+      "disappeared": 0,
+      "comparisons": {
+        "doc-link-missing": 307,
+        "comment-param": 676,
+        "doc-heading-reference": 100,
+        "python-doc-raises-missing": 5,
+        "rust-member": 17,
+        "doc-path-missing": 3,
+        "python-doc-return-missing": 1,
+        "python-doc-param-missing": 6,
+        "comment-param-default": 2,
+        "python-doc-raises": 2,
+        "python-doc-return-type": 5,
+        "rust-doc-link": 4,
+        "cli-help-default": 1
+      },
+      "alerts": {
+        "doc-link-missing": 202,
+        "comment-param": 2,
+        "python-doc-raises-missing": 4,
+        "doc-path-missing": 3,
+        "python-doc-return-missing": 1,
+        "python-doc-param-missing": 6
+      },
+      "outcomes": {
+        "patch": {
+          "selected": 123,
+          "complete": 80,
+          "flagged": 35
+        },
+        "abstain": {
+          "selected": 52,
+          "complete": 26,
+          "flagged": 14
+        }
+      },
+      "checks": {},
+      "total": 175,
+      "seconds": 0.263
+    },
+    "defects4j": {
+      "selected": 300,
+      "complete": 287,
+      "skipped": 13,
+      "incomplete": 0,
+      "compared": 213,
+      "flagged": 1,
+      "touched": 0,
+      "compared_on_edit": 19,
+      "gone_on_edit": 0,
+      "disappeared": 0,
+      "comparisons": {
+        "comment-param": 12786
+      },
+      "alerts": {
+        "comment-param": 1
+      },
+      "checks": {},
+      "total": 854,
+      "seconds": 1.007
+    },
+    "pybughive": {
+      "selected": 149,
+      "complete": 140,
+      "skipped": 8,
+      "incomplete": 1,
+      "compared": 72,
+      "flagged": 45,
+      "touched": 2,
+      "compared_on_edit": 3,
+      "gone_on_edit": 1,
+      "disappeared": 2,
+      "comparisons": {
+        "comment-param": 5292,
+        "python-doc-param-missing": 225,
+        "comment-param-default": 1129,
+        "python-doc-raises-missing": 410,
+        "python-doc-raises": 84,
+        "doc-example-arguments": 22,
+        "python-doc-return-missing": 14,
+        "python-doc-yield-missing": 2
+      },
+      "alerts": {
+        "comment-param": 33,
+        "python-doc-param-missing": 111,
+        "python-doc-raises-missing": 159,
+        "python-doc-raises": 2,
+        "python-doc-return-missing": 7,
+        "comment-param-default": 2,
+        "python-doc-yield-missing": 1
+      },
+      "checks": {
+        "persistent/pandas-dev/pandas#14682/2046": "passed",
+        "persistent/pandas-dev/pandas#14682/2095": "passed"
+      },
+      "total": 149,
+      "seconds": 1.118
+    }
+  }
+}

@@ -436,3 +436,104 @@ fn dismissals_never_follow_symlinks() {
     );
     assert!(!outside.path().join("dismissals.toml").exists());
 }
+
+#[test]
+fn invalid_option_combinations_are_usage_errors() {
+    for args in [
+        &["scan", "--links"][..],
+        &["scan", "--comment-map", "--format", "text"],
+        &["scan", "--format", "json", "--full"],
+        &["review", "--limit", "0"],
+        &["scan", "--tracked-only", "--base", "HEAD"],
+        &["mcp", "--commit", "a,b"],
+    ] {
+        let result = run(args);
+        assert_eq!(result.status.code(), Some(2), "{args:?}");
+        assert!(result.stdout.is_empty());
+    }
+}
+
+#[test]
+fn identical_inline_targets_have_no_dismiss_id() {
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path().to_str().unwrap();
+    fs::write(
+        repo.path().join("README.md"),
+        "Open `demo/`, then open `demo/` and `other/`.",
+    )
+    .unwrap();
+    let report = path_report(root);
+    let rows = report["findings"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    for row in rows {
+        let site = &row["evidence"][0];
+        assert_eq!(site["dismiss_id"].is_string(), row["subject"] == "other");
+    }
+}
+
+#[test]
+fn native_nested_rules_and_workflows_are_discovered() {
+    let repo = tempfile::tempdir().unwrap();
+    for (file, contents) in [
+        (".github/workflows/ci.yml", "steps:\n  - run: npm test\n"),
+        (
+            ".cursor/rules/all.mdc",
+            "---\nalwaysApply: true\n---\nUse `pnpm`.\n",
+        ),
+        (
+            ".windsurf/rules/all.md",
+            "---\ntrigger: always_on\n---\nUse `pnpm`.\n",
+        ),
+    ] {
+        let path = repo.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
+    }
+    let mut audit = codeparity::scenarios::Audit::default();
+    let index = codeparity::scenarios::Repo::discover(repo.path(), true, &mut audit);
+    assert_eq!(index.auxiliary.len(), 3);
+}
+
+#[test]
+fn clap_scan_handles_default_binary_and_environment_option() {
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path().to_str().unwrap();
+    fs::create_dir(repo.path().join("src")).unwrap();
+    fs::write(
+        repo.path().join("src/main.rs"),
+        include_str!("../src/cli.rs"),
+    )
+    .unwrap();
+    fs::write(
+        repo.path().join("src/gate.rs"),
+        include_str!("../src/gate.rs"),
+    )
+    .unwrap();
+    fs::write(
+        repo.path().join("src/revisions.rs"),
+        include_str!("../src/revisions.rs"),
+    )
+    .unwrap();
+    let manifest = include_str!("../Cargo.toml");
+    let cargo = repo.path().join("Cargo.toml");
+    fs::write(&cargo, manifest).unwrap();
+    fs::write(repo.path().join("README.md"),
+      "```sh\ncodeparity retired .\ncodeparity scan . --retired # bad\ncodeparity scan . --tracked-only\n```").unwrap();
+    let report = path_report(root);
+    let rules = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["rule"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(rules, ["rust-command-flag", "rust-command-subcommand"]);
+    fs::write(
+        cargo,
+        manifest.replace(
+            "default-run = \"codeparity\"",
+            "default-run = \"codeparity-research\"",
+        ),
+    )
+    .unwrap();
+    assert_eq!(path_report(root)["findings"], serde_json::json!([]));
+}

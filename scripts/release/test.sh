@@ -9,12 +9,17 @@ trap 'rm -rf "$work"' EXIT
 work=$(cd "$work" && pwd -P)
 export HOME="$work/home" CODEPARITY_BIN_DIR="$work/bin" CODEPARITY_HOME="$work/cache"
 mkdir -p "$HOME" "$work/bin" "$work/target/release"
-cp Cargo.toml LICENSE install.sh install.ps1 "$work"
+cp Cargo.toml CHANGELOG.md LICENSE install.sh install.ps1 "$work"
 cp -R scripts "$work"
 cp target/release/codeparity "$work/target/release"
 cd "$work"
 version=$(./target/release/codeparity --version | awk '{print $2}')
 export RELEASE_TAG="v$version"
+bash scripts/release/notes.sh "$RELEASE_TAG" > "$work/notes.md"
+test -s "$work/notes.md"
+if bash scripts/release/notes.sh v0.0.9999; then exit 1; fi
+echo '## v0.0.9999' >> CHANGELOG.md
+if bash scripts/release/notes.sh v0.0.9999; then exit 1; fi
 asset=$(node -p '"codeparity-" + process.platform + "-" + process.arch')
 export FIXTURES="$work/target/distribution/v$version"
 node scripts/release/package.cjs native "v$version" "$asset"

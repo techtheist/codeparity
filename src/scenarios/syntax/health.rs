@@ -453,7 +453,9 @@ impl Inventory {
                             continue;
                         }
                         let target = folder(path).join(dest);
-                        if !repo.files.contains_key(&target) && !repo.root.join(target).exists() {
+                        if !repo.files.contains_key(&target)
+                            && repository::state(repo, &target) == Some(false)
+                        {
                             self.hygiene.push(issue(
                                 "missing-link",
                                 path,
@@ -505,10 +507,34 @@ impl Inventory {
 }
 
 /// Keep raw counts for threshold checks. A zero denominator means the metric is unavailable.
-fn ratio(matched: usize, total: usize) -> Value {
-    json!({"matched":matched,"total":total})
+#[derive(serde::Serialize)]
+struct Ratio {
+    matched: usize,
+    total: usize,
 }
-fn contracts(a: &Audit, packets: &[Value]) -> (usize, Value) {
+
+#[derive(serde::Serialize)]
+struct CoverageMetrics {
+    documentation: Ratio,
+    matched_tests: Ratio,
+    assertions: Ratio,
+    indirect_assertions: Ratio,
+    combined: Ratio,
+    docs_and_assertions: Ratio,
+    comments: Ratio,
+    public_api: Ratio,
+    behavior: Ratio,
+    contracts: Ratio,
+    resolution: Ratio,
+    negative_tests: Ratio,
+    boundaries: Ratio,
+    examples: Ratio,
+}
+
+fn ratio(matched: usize, total: usize) -> Ratio {
+    Ratio { matched, total }
+}
+fn contracts(a: &Audit, packets: &[(bool, Value)]) -> (usize, Ratio) {
     let location = |r: &Value| {
         matches!(
             r["rule"].as_str(),
@@ -558,7 +584,7 @@ fn contracts(a: &Audit, packets: &[Value]) -> (usize, Value) {
         }
     }
     let matched = checked.len();
-    for packet in packets {
+    for (_, packet) in packets {
         if packet["code_path"].is_null() || packet["code_path"] == packet["path"] {
             checked.insert((packet["path"].as_str(), packet["line"].as_u64()));
         }
@@ -571,7 +597,7 @@ fn contracts(a: &Audit, packets: &[Value]) -> (usize, Value) {
 
 /// Build the evidence inventory before finding filters run. Only ambiguous names
 /// without linked documentation or tests count against evidence resolution.
-pub fn health(repo: &Repo, a: &mut Audit, packets: &[Value]) {
+pub fn health(repo: &Repo, a: &mut Audit, packets: &[(bool, Value)]) {
     let mut index = Inventory::default();
     if let Some(h) = a.health["hygiene"].as_array() {
         index.hygiene = h.clone();
@@ -633,13 +659,34 @@ pub fn health(repo: &Repo, a: &mut Audit, packets: &[Value]) {
         .iter()
         .flat_map(|p| p.row["boundaries"].as_array().unwrap())
         .collect::<Vec<_>>();
-    let metrics = json!({
-    "documentation":metric("docs"),"matched_tests":metric("tests"),"assertions":metric("assertions"),"indirect_assertions":metric("indirect_assertions"),
-    "combined":ratio(states["both"].as_u64().unwrap() as usize,total),"docs_and_assertions":ratio(products.iter().filter(|p|p.has("docs")&&p.has("assertions")).count(),total),
-    "comments":metric("comments"),"public_api":subset("docs",public),"behavior":subset("behavior",|p|p.has("outcomes")),"contracts":contracts,
-    "resolution":ratio(total-states["unresolved_name"].as_u64().unwrap() as usize,total),"negative_tests":subset("negative",|p|p.has("errors")),
-    "boundaries":ratio(bounds.iter().filter(|v|v["tested"]==true).count(),bounds.len()),"examples":subset("examples",public)
-    });
+    let metrics = CoverageMetrics {
+        documentation: metric("docs"),
+        matched_tests: metric("tests"),
+        assertions: metric("assertions"),
+        indirect_assertions: metric("indirect_assertions"),
+        combined: ratio(states["both"].as_u64().unwrap() as usize, total),
+        docs_and_assertions: ratio(
+            products
+                .iter()
+                .filter(|p| p.has("docs") && p.has("assertions"))
+                .count(),
+            total,
+        ),
+        comments: metric("comments"),
+        public_api: subset("docs", public),
+        behavior: subset("behavior", |p| p.has("outcomes")),
+        contracts,
+        resolution: ratio(
+            total - states["unresolved_name"].as_u64().unwrap() as usize,
+            total,
+        ),
+        negative_tests: subset("negative", |p| p.has("errors")),
+        boundaries: ratio(
+            bounds.iter().filter(|v| v["tested"] == true).count(),
+            bounds.len(),
+        ),
+        examples: subset("examples", public),
+    };
     let mut counts = BTreeMap::new();
     for h in &index.hygiene {
         *counts.entry(h["rule"].as_str().unwrap()).or_insert(0) += 1;

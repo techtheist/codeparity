@@ -87,7 +87,20 @@ pub fn unique_json(src: &str) -> Option<Value> {
     serde_json::from_str::<Unique>(src).ok().map(|v| v.0)
 }
 impl Repo {
+    pub fn in_scope(&self, path: &Path) -> bool {
+        self.tracked.as_ref().is_none_or(|t| t.files.contains(path))
+    }
+
+    pub fn directory_in_scope(&self, path: &Path) -> bool {
+        self.tracked
+            .as_ref()
+            .is_none_or(|t| t.directories.contains(path))
+    }
+
     pub fn read(&self, path: &Path, a: &mut Audit) -> Option<String> {
+        if !self.in_scope(path) {
+            return None;
+        }
         let mut file = self.root.clone();
         for part in path.components() {
             if !matches!(
@@ -134,7 +147,17 @@ impl Repo {
     /// Index eligible files without following symlinks. Collect read and syntax errors
     /// in the audit so a partial scan cannot silently pass a CI check.
     pub fn discover(root: &Path, health: bool, a: &mut Audit) -> Self {
+        Self::discover_scoped(root, health, a, None)
+    }
+
+    pub fn discover_scoped(
+        root: &Path,
+        health: bool,
+        a: &mut Audit,
+        tracked: Option<Tracked>,
+    ) -> Self {
         let mut r = Self {
+            tracked,
             root: root.into(),
             health,
             files: BTreeMap::new(),
@@ -164,51 +187,65 @@ impl Repo {
                 let hidden = path.starts_with(".github")
                     || path.starts_with(".cursor")
                     || path.starts_with(".windsurf");
-                let rel = path.to_str().unwrap();
                 if entry.file_type().is_ok_and(|t| t.is_dir()) {
-                    if matches!(
-                        rel,
-                        ".github"
-                            | ".github/workflows"
-                            | ".cursor"
-                            | ".cursor/rules"
-                            | ".windsurf"
-                            | ".windsurf/rules"
-                    ) || (!hidden
-                        && !name.starts_with('.')
-                        && !matches!(
-                            name.as_str(),
-                            "venv"
-                                | "__pycache__"
-                                | "target"
-                                | "node_modules"
-                                | "vendor"
-                                | "third_party"
-                                | "third-party"
-                                | "dist"
-                                | "build"
-                                | "data"
-                        )
-                        && !entry.path().join("pyvenv.cfg").is_file())
+                    if !r.directory_in_scope(&path) {
+                        continue;
+                    }
+                    let virtualenv = || {
+                        r.in_scope(&path.join("pyvenv.cfg"))
+                            && entry.path().join("pyvenv.cfg").is_file()
+                    };
+                    if [
+                        ".github",
+                        ".github/workflows",
+                        ".cursor",
+                        ".cursor/rules",
+                        ".windsurf",
+                        ".windsurf/rules",
+                    ]
+                    .iter()
+                    .any(|p| path == Path::new(p))
+                        || (!hidden
+                            && !name.starts_with('.')
+                            && !matches!(
+                                name.as_str(),
+                                "venv"
+                                    | "__pycache__"
+                                    | "target"
+                                    | "node_modules"
+                                    | "vendor"
+                                    | "third_party"
+                                    | "third-party"
+                                    | "dist"
+                                    | "build"
+                                    | "data"
+                            )
+                            && !virtualenv())
                     {
                         dirs.push(path);
                     }
+                    continue;
+                }
+                if !r.in_scope(&path) {
                     continue;
                 }
                 let aux = if hidden {
                     if name.starts_with('.') {
                         continue;
                     }
-                    match dir.to_str().unwrap() {
-                        ".github" if name == "copilot-instructions.md" => false,
-                        ".github/workflows"
-                            if name.ends_with(".yaml") || name.ends_with(".yml") =>
-                        {
-                            true
-                        }
-                        ".cursor/rules" if name.ends_with(".mdc") => true,
-                        ".windsurf/rules" if name.ends_with(".md") => true,
-                        _ => continue,
+                    if path == Path::new(".github/copilot-instructions.md") {
+                        false
+                    } else if (dir == Path::new(".github/workflows")
+                        && matches!(
+                            path.extension().and_then(|e| e.to_str()),
+                            Some("yaml" | "yml")
+                        ))
+                        || (dir == Path::new(".cursor/rules") && name.ends_with(".mdc"))
+                        || (dir == Path::new(".windsurf/rules") && name.ends_with(".md"))
+                    {
+                        true
+                    } else {
+                        continue;
                     }
                 } else {
                     if !name.starts_with('.') {

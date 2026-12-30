@@ -92,7 +92,7 @@ fn normalize(dir: &Path, raw: &str) -> Option<PathBuf> {
     }
     Some(out)
 }
-fn state(repo: &Repo, path: &Path) -> Option<bool> {
+pub(crate) fn state(repo: &Repo, path: &Path) -> Option<bool> {
     let mut p = repo.root.clone();
     if path.is_absolute() {
         return None;
@@ -102,6 +102,10 @@ fn state(repo: &Repo, path: &Path) -> Option<bool> {
             return None;
         }
         p.push(part);
+        let relative = p.strip_prefix(&repo.root).ok()?;
+        if !repo.in_scope(relative) && !repo.directory_in_scope(relative) {
+            return Some(false);
+        }
         match std::fs::symlink_metadata(&p) {
             Ok(m) if !m.is_symlink() => (),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Some(false),

@@ -42,6 +42,98 @@ class ReviewPipeline(unittest.TestCase):
         self.git("commit", "--allow-empty", "-m", "fixture")
         return self.git("rev-parse", "HEAD")
 
+    def test_tracked_only_scopes_working_files_history_and_mcp(self):
+        args = ("scan", self.root, "--tracked-only")
+        self.assertEqual(self.cmd(*args, check=False).returncode, 1)
+        self.git("init")
+        (self.root / ".gitignore").write_text("local.py\nkeep.py\n")
+        (self.root / "keep.py").write_text("def keep(): pass\n")
+        self.git("add", "-f", "keep.py")
+        self.commit()
+        (self.root / "local.py").write_text('def private():\n    """Always returns true for private use."""\n    return False\n')
+        (self.root / "extra.py").write_text("def extra(): pass\n")
+        self.source.write_text("def current(): return True\n")
+        full = json.loads(self.cmd("scan", self.root).stdout)
+        self.assertEqual(full["coverage"]["files"][".py"], 4)
+        baseline = self.root.parent / "base.json"
+        baseline.write_text(json.dumps(full))
+        self.assertEqual(self.cmd(*args, "--baseline", baseline, check=False).returncode, 1)
+        report = json.loads(self.cmd(*args, "--comment-map").stdout)
+        self.assertTrue(report["tracked_only"])
+        self.assertEqual(report["progress"]["status"], "first")
+        self.assertEqual(report["comment_map"], [])
+        self.assertEqual({f["symbol"] for f in report["health"]["functions"]}, {"current", "keep"})
+        review = json.loads(self.cmd("review", self.root, "--tracked-only", "--cpu").stdout)
+        self.assertEqual(review["analysis"]["eligible"], 0)
+        self.assertTrue(review["cache"]["index_hit"])
+        calls = [dict(jsonrpc="2.0", id=0, method="initialize", params={}),
+                 dict(jsonrpc="2.0", id=1, method="tools/call",
+                      params=dict(name="review_repository", arguments={"tracked_only": False})),
+                 dict(jsonrpc="2.0", id=2, method="tools/call", params=dict(name="review_repository"))]
+        out = self.cmd("mcp", "--root", self.root, "--quick", "--tracked-only",
+                       stdin="".join(json.dumps(c)+"\n" for c in calls))
+        _, rejected, reply = [json.loads(line)["result"] for line in out.stdout.splitlines()]
+        self.assertTrue(rejected["isError"])
+        self.assertTrue(reply["structuredContent"]["tracked_only"])
+        self.assertNotIn("local.py", out.stdout)
+        self.git("add", "extra.py")
+        self.assertEqual(json.loads(self.cmd(*args).stdout)["coverage"]["files"][".py"], 3)
+
+    def test_tracked_only_auxiliary_files_and_dismissals(self):
+        self.git("init")
+        (self.root / "README.md").write_text("Open `demo/`.\n[Report](inventory.json) contains two widgets.\n")
+        self.commit()
+        (self.root / "inventory.json").write_text('{"widgets":[1]}')
+        args = ("scan", self.root, "--tracked-only")
+        report = json.loads(self.cmd(*args).stdout)
+        self.assertFalse(any(f["rule"] == "linked-count" for f in report["findings"]))
+        ref = next(f for f in report["findings"] if f["rule"] == "doc-path-missing")
+        self.cmd("dismiss", ref["evidence"][0]["dismiss_id"], "--tracked-only", "--root", self.root,
+                 "--reason", "tutorial")
+        self.assertNotIn("dismissed", json.loads(self.cmd(*args).stdout))
+        self.git("add", ".codeparity/dismissals.toml", "inventory.json")
+        report = json.loads(self.cmd(*args).stdout)
+        self.assertEqual(len(report["dismissed"]), 1)
+        self.assertTrue(any(f["rule"] == "linked-count" for f in report["findings"]))
+
+    def test_dismissal_keeps_surviving_guide_primary_after_deletion(self):
+        self.git("init")
+        target = self.root / "demo/read.md"
+        target.parent.mkdir()
+        target.write_text("Content.\n")
+        (self.root / "README.md").write_text("## Tutorial\nOpen `demo/read.md`.\n## Setup\nOpen `demo/read.md`.\n")
+        self.commit()
+        target.unlink()
+        report = json.loads(self.cmd("scan", self.root).stdout)
+        ref = next(f for f in report["findings"] if f["rule"] == "doc-path-missing")
+        self.cmd("dismiss", ref["evidence"][0]["dismiss_id"], "--root", self.root, "--reason", "tutorial")
+        self.commit()
+        args = ("scan", self.root, "--commit", "HEAD", "--max-findings", "0")
+        run = self.cmd(*args, check=False)
+        self.assertEqual(run.returncode, 3)
+        report = json.loads(run.stdout)
+        self.assertEqual(report["file_groups"][0]["path"], "README.md")
+        loc = json.loads(self.cmd(*args, "--format", "sarif", check=False).stdout)["runs"][0]["results"][0]
+        physical = loc["locations"][0]["physicalLocation"]
+        self.assertEqual(physical["artifactLocation"]["uri"], "README.md")
+        self.assertEqual(physical["region"]["startLine"], 4)
+        self.assertIn("revision", loc["relatedLocations"][0]["properties"])
+
+    def test_claim_population_uses_the_whole_tip(self):
+        self.git("init")
+        self.source.write_text('def left():\n    """Always returns true for local development."""\n    return False\n')
+        base = self.commit()
+        (self.root / "README.md").write_text("Documentation.\n")
+        self.commit()
+        def scan(*args):
+            return json.loads(self.cmd("scan", self.root, *args).stdout)
+        full = scan()
+        self.assertGreater(full["analysis"]["eligible"], 0)
+        for revision in [base, "HEAD"]:
+            scoped = scan("--base", revision)
+            self.assertEqual(scoped["health"]["metrics"]["contracts"], full["health"]["metrics"]["contracts"])
+            self.assertEqual(scoped["analysis"]["eligible"], 0)
+
     def test_relocated_binary_works_with_an_empty_path(self):
         binary = self.root.parent / "codeparity"
         shutil.copyfile(BIN, binary)
@@ -637,9 +729,12 @@ class ReviewPipeline(unittest.TestCase):
         self.assertIn("0 direct · 0 to review", self.cmd(*args, "--format", "stdout").stdout)
 
     @unittest.skipUnless(hasattr(os, "openpty"), "requires a pseudo-terminal")
-    def test_interactive_progress_requires_ci_to_be_unset(self):
-        for ci in (None, "", "true"):
-            with self.subTest(ci=ci):
+    def test_auto_progress_requires_both_terminals_and_no_ci(self):
+        for stdout_tty, stderr_tty, ci in (
+            (True, True, None), (True, True, ""), (True, True, "true"),
+            (False, True, None), (True, False, None), (False, False, None),
+        ):
+            with self.subTest(stdout_tty=stdout_tty, stderr_tty=stderr_tty, ci=ci):
                 env = self.env.copy()
                 if ci is None:
                     env.pop("CI")
@@ -647,14 +742,18 @@ class ReviewPipeline(unittest.TestCase):
                     env["CI"] = ci
                 master, terminal = os.openpty()
                 try:
-                    subprocess.run([BIN, "review", self.root, "--format", "text",
-                                    "--cpu", "--offline", "--memory-mib", "0"],
-                                   stdout=terminal, stderr=terminal, env=env, check=True, timeout=15)
+                    proc = subprocess.run(
+                        [BIN, "review", self.root, "--format", "text",
+                         "--cpu", "--offline", "--memory-mib", "0"],
+                        stdout=terminal if stdout_tty else subprocess.PIPE,
+                        stderr=terminal if stderr_tty else subprocess.PIPE,
+                        env=env, check=True, timeout=15)
                     os.set_blocking(master, False)
                     with os.fdopen(master, "rb", closefd=False) as output:
-                        text = output.read()
+                        text = (output.read() or b"") + (proc.stdout or b"") + (proc.stderr or b"")
                     self.assertIn(b"pairs", text)
-                    self.assertEqual(b"Checking analysis environment" in text, ci is None)
+                    self.assertEqual(b"Checking analysis environment" in text,
+                                     stdout_tty and stderr_tty and ci is None)
                 finally:
                     os.close(terminal)
                     os.close(master)

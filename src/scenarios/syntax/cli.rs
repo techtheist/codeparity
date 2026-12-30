@@ -61,6 +61,9 @@ fn examples(src: &str, program: &str) -> Vec<(usize, Vec<String>)> {
             continue;
         }
         let raw = raw.strip_prefix("$ ").unwrap_or(raw).trim();
+        let raw = raw
+            .split_once(" #")
+            .map_or(raw, |(line, _)| line.trim_end());
         if re!(r"[$`|;&<>*\\#]").is_match(raw) {
             continue;
         }
@@ -166,6 +169,7 @@ struct OptionSpec<'a> {
     numbers: Numbers,
     alternatives: Vec<Vec<String>>,
     enum_ref: Option<Value>,
+    from_env: bool,
     global: bool,
     hidden: bool,
 }
@@ -201,6 +205,12 @@ fn unique(flags: &[OptionSpec]) -> bool {
         .iter()
         .all(|f| names.insert(&f.name) && ids.insert(f.ident))
 }
+// An environment fallback changes the effective value, not the option
+// spelling. Numbers::parse still abstains on environment-dependent defaults.
+fn changes_option_names(attrs: &str) -> bool {
+    re!(r"\b(cfg|cfg_attr|rename_all|flatten_help|external_subcommand|overrides_with\w*|trailing_var_arg|last|alias\w*|visible_alias\w*|id|from_global|raw)\b").is_match(attrs)
+}
+
 fn declarations<'a>(
     owners: &Owners<'a>,
     path: &'a Path,
@@ -228,7 +238,9 @@ fn declarations<'a>(
     let mut out = vec![];
     for arg in body.code().filter(|c| c.kind() == "field_declaration") {
         let attrs = arg.annotations();
-        if re!(r"\b(cfg|cfg_attr|rename_all|flatten_help|external_subcommand|overrides_with\w*|trailing_var_arg|last|alias\w*|visible_alias\w*|id|env|from_global|raw)\b").is_match(&attrs){return None}
+        if changes_option_names(&attrs) {
+            return None;
+        }
         let ty = arg.field("type");
         if re!(r"#\[command\(\s*flatten\s*\)\]").is_match(&attrs) {
             out.extend(nested(ty)?);
@@ -290,6 +302,9 @@ fn declarations<'a>(
             numbers: Numbers::parse(&opts, ty),
             alternatives,
             enum_ref,
+            from_env: opts
+                .iter()
+                .any(|(key, _)| key == "env" || key.starts_with("env=")),
             global: opts
                 .iter()
                 .any(|(s, _)| matches!(s.as_str(), "global" | "global=true")),
@@ -357,6 +372,10 @@ fn invocation(
                 continue;
             };
             let name = &other.name;
+            if other.from_env && !keys.contains(name.as_str()) {
+                // An omitted companion may be supplied by the user's environment.
+                continue;
+            }
             let (rule, message) = if *conflict {
                 (
                     "rust-command-conflict",
@@ -407,6 +426,31 @@ fn invocation(
     }
 }
 
+/// A second target must be explicitly distinct from the package's implicit main.
+fn uses_implicit_main(cargo: &toml::Value, pkg: &toml::Value, program: &str) -> bool {
+    let Some(bins) = cargo.get("bin") else {
+        return true;
+    };
+    let Some(entries) = bins.as_array() else {
+        return false;
+    };
+    pkg.get("default-run").and_then(toml::Value::as_str) == Some(program)
+        && entries.iter().all(|bin| {
+            let Some(name) = bin.get("name").and_then(toml::Value::as_str) else {
+                return false;
+            };
+            let Some(path) = bin.get("path").and_then(toml::Value::as_str) else {
+                return false;
+            };
+            name != program
+                && !path.is_empty()
+                && Path::new(path) != Path::new("src/main.rs")
+                && Path::new(path)
+                    .components()
+                    .all(|part| matches!(part, std::path::Component::Normal(_)))
+        })
+}
+
 fn package(repo: &Repo, a: &mut Audit, root: &Path, owners: Owners) {
     let Ok(cargo) = toml::from_str::<toml::Value>(&repo.auxiliary[&root.join("Cargo.toml")]) else {
         return;
@@ -417,8 +461,10 @@ fn package(repo: &Repo, a: &mut Audit, root: &Path, owners: Owners) {
     let Some(program) = pkg.get("name").and_then(toml::Value::as_str) else {
         return;
     };
-    if cargo.get("bin").is_some()
-        || pkg.get("autobins").and_then(toml::Value::as_bool) == Some(false)
+    if !uses_implicit_main(&cargo, pkg, program) {
+        return;
+    }
+    if pkg.get("autobins").and_then(toml::Value::as_bool) == Some(false)
         || !repo.files.contains_key(&root.join("src/main.rs"))
         || !owners
             .values()

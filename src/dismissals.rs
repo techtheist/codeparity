@@ -76,20 +76,56 @@ fn portable(path: &str) -> String {
     path.replace(std::path::MAIN_SEPARATOR, "/")
 }
 
+/// Preserve fields owned by other rules and by the Git and baseline views.
+#[derive(Serialize, Deserialize)]
+struct Finding {
+    subject: String,
+    evidence: Vec<EvidenceLocation>,
+    #[serde(flatten)]
+    fields: serde_json::Map<String, Value>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct EvidenceLocation {
+    path: String,
+    line: usize,
+    role: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    ambiguous: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dismiss_id: Option<String>,
+    #[serde(flatten)]
+    fields: serde_json::Map<String, Value>,
+}
+
+impl EvidenceLocation {
+    fn local(&self) -> bool {
+        self.role == "local reference"
+    }
+}
+
+impl Finding {
+    /// The terminal, file groups and SARIF all use the first site as primary.
+    fn select_primary(&mut self) -> bool {
+        let Some(i) = self.evidence.iter().position(EvidenceLocation::local) else {
+            return false;
+        };
+        self.evidence[..=i].rotate_right(1);
+        true
+    }
+}
+
 // Walk each cited guide once. Line numbers locate the evidence but never enter its ID.
-fn identify(repo: &Repo, rows: &mut [Value]) {
+fn identify(repo: &Repo, rows: &mut [Finding]) {
     let mut docs = HashMap::new();
-    for row in rows.iter_mut().filter(|r| r["rule"] == RULE) {
-        let target = portable(row["subject"].as_str().unwrap());
-        for site in row["evidence"].as_array_mut().unwrap() {
-            if site["role"] != "local reference" {
-                continue;
+    for row in rows.iter_mut() {
+        let target = portable(&row.subject);
+        for site in &mut row.evidence {
+            if site.local() && !site.ambiguous {
+                docs.entry(site.path.clone())
+                    .or_insert_with(Vec::new)
+                    .push((site.line, target.clone(), site));
             }
-            let path = site["path"].as_str().unwrap().to_owned();
-            let line = site["line"].as_u64().unwrap() as usize;
-            docs.entry(path)
-                .or_insert_with(Vec::new)
-                .push((line, target.clone(), site));
         }
     }
     let mut counts = HashMap::new();
@@ -114,61 +150,68 @@ fn identify(repo: &Repo, rows: &mut [Value]) {
                 let key = json!([1, RULE, file, target, headings, line]);
                 let id = runtime::hash(key.to_string().as_bytes());
                 *counts.entry(id.clone()).or_insert(0usize) += 1;
-                site["dismiss_id"] = json!(id);
+                site.dismiss_id = Some(id);
             }
             if sites.peek().is_none() {
                 break;
             }
         }
     }
-    // Indistinguishable occurrences must all stay visible.
-    for row in rows.iter_mut().filter(|r| r["rule"] == RULE) {
-        for site in row["evidence"].as_array_mut().unwrap() {
-            if site["dismiss_id"].as_str().is_some_and(|id| counts[id] > 1) {
-                site.as_object_mut().unwrap().remove("dismiss_id");
+    for row in rows {
+        for site in &mut row.evidence {
+            if site.dismiss_id.as_ref().is_some_and(|id| counts[id] > 1) {
+                site.dismiss_id = None;
             }
         }
     }
 }
 
 pub fn apply(repo: &Repo, report: &mut Value, raw: bool) -> Result<()> {
-    let rows = report["findings"].as_array_mut().unwrap();
-    identify(repo, rows);
-    if raw {
-        return Ok(());
-    }
-    let register = load(&repo.root).context(FILE)?;
-    if register.dismissal.is_empty() {
-        return Ok(());
-    }
+    let rows = report["findings"]
+        .as_array_mut()
+        .context("missing findings")?;
+    let mut path_rows: Vec<_> = rows.iter_mut().filter(|row| row["rule"] == RULE).collect();
+    let mut findings = path_rows
+        .iter_mut()
+        .map(|row| serde_json::from_value(row.take()))
+        .collect::<Result<Vec<Finding>, _>>()?;
+    identify(repo, &mut findings);
+    let register = if raw || !repo.in_scope(Path::new(FILE)) {
+        Register {
+            version: 1,
+            dismissal: vec![],
+        }
+    } else {
+        load(&repo.root).context(FILE)?
+    };
     let mut entries: HashMap<_, _> = register
         .dismissal
         .iter()
         .map(|e| (e.id.as_str(), e))
         .collect();
     let mut dismissed = Vec::new();
-    rows.retain_mut(|row| {
-        if row["rule"] != RULE {
-            return true;
-        }
-        let target = portable(row["subject"].as_str().unwrap());
-        let evidence = row["evidence"].as_array_mut().unwrap();
-        evidence.retain(|site| {
-            let Some(entry) = site["dismiss_id"]
-                .as_str()
+    for (row, mut finding) in path_rows.into_iter().zip(findings) {
+        let target = portable(&finding.subject);
+        finding.evidence.retain(|site| {
+            let Some(entry) = site
+                .dismiss_id
+                .as_deref()
                 .and_then(|id| entries.get(id).copied())
             else {
                 return true;
             };
-            if target != entry.target || portable(site["path"].as_str().unwrap()) != entry.file {
+            if target != entry.target || portable(&site.path) != entry.file {
                 return true;
             }
             entries.remove(entry.id.as_str());
-            dismissed.push(json!({"entry":entry, "line":site["line"]}));
+            dismissed.push(json!({"entry":entry, "line":site.line}));
             false
         });
-        evidence.iter().any(|e| e["role"] == "local reference")
-    });
+        if finding.select_primary() {
+            *row = serde_json::to_value(finding)?;
+        }
+    }
+    rows.retain(|r| !r.is_null());
     let remaining = rows.len();
     if !entries.is_empty() && report["complete"] == true && report["filtered"] == false {
         report["unused_dismissals"] = json!(
@@ -195,6 +238,7 @@ pub fn record(
     root: &Path,
     ids: &[String],
     reason: &str,
+    tracked_only: bool,
     p: &mut Progress,
 ) -> Result<()> {
     let reason = reason.trim();
@@ -202,6 +246,7 @@ pub fn record(
     let root = root.canonicalize()?;
     let index = IndexOptions {
         locale: "en".into(),
+        tracked_only,
         refresh: true,
     };
     let report = review::run(paths, &root, &index, review::Mode::Preview(0), p, None)?;

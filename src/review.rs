@@ -253,16 +253,36 @@ fn gpu_confirmed(layers: &str) -> bool {
         .is_some_and(|n| n > 0)
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Verdict {
+    Agrees,
+    Conflict,
+    Unknown,
+}
+
+#[derive(serde::Deserialize)]
+struct Assessment<'a> {
+    label: Verdict,
+    reason: &'a str,
+    code_line: &'a str,
+}
+
 fn valid(row: &Value, packet: &Value) -> bool {
-    matches!(
-        row["label"].as_str(),
-        Some("unknown" | "conflict" | "agrees")
-    ) && row["reason"]
-        .as_str()
-        .is_some_and(|r| !r.trim().is_empty() && r.chars().count() <= 160)
-        && row["code_line"].as_str().is_some_and(|l| {
-            packet["code"][l].is_string() || (l == "none" && row["label"] == "unknown")
-        })
+    use serde::Deserialize;
+    let Ok(answer) = Assessment::deserialize(row) else {
+        return false;
+    };
+    // A rendered counterexample joins the input and both outcomes with prose.
+    let limit = if matches!(answer.label, Verdict::Conflict) && row["counterexample"].is_object() {
+        240
+    } else {
+        160
+    };
+    !answer.reason.trim().is_empty()
+        && answer.reason.chars().count() <= limit
+        && (packet["code"][answer.code_line].is_string()
+            || (answer.code_line == "none" && matches!(answer.label, Verdict::Unknown)))
 }
 
 #[derive(Clone, Copy)]
@@ -290,6 +310,9 @@ pub fn run(
     let cache = paths.cache.join("reports");
     runtime::private(&cache)?;
     let mut name = runtime::hash(root.as_os_str().as_encoded_bytes());
+    if index.tracked_only {
+        name.push_str(&runtime::hash(b"tracked-only"));
+    }
     if let Some(rev) = revision {
         name.push_str(&runtime::hash(&serde_json::to_vec(&rev.scope)?));
     }
@@ -310,7 +333,7 @@ pub fn run(
         revision.map_or(&root, |rev| &rev.root),
         revision,
         &cache.join(format!("{name}.json")),
-        index.refresh,
+        index,
         options,
         p,
     )?;
@@ -516,6 +539,15 @@ mod tests {
     fn packet(n: usize) -> Value {
         json!({"path":format!("f{n}.py"), "line":1, "end_line":1, "symbol":"ok",
                "comment":"Return true.", "code":{"2":"return False"}})
+    }
+
+    #[test]
+    fn long_rendered_counterexamples_survive_cache_validation() {
+        let mut row = json!({"label":"conflict","reason":"x".repeat(230),"code_line":"2"});
+        assert!(!valid(&row, &packet(0)));
+        row["counterexample"] =
+            json!({"input":"1".repeat(128),"expected":"x".repeat(40),"actual":"y".repeat(40)});
+        assert!(valid(&row, &packet(0)));
     }
 
     fn save_rows(batch: &Batch<'_>) {

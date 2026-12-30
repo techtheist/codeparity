@@ -414,6 +414,7 @@ pub(super) fn check(repo: &Repo, modules: &Map<&Path, Module>, a: &mut Audit) {
         }
         let spec = folder.join("openapi.json");
         if !all.is_empty()
+            && repo.in_scope(&spec)
             && repo.root.join(&spec).is_file()
             && let Some(data) = repo.read(&spec, a)
         {

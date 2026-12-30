@@ -14,6 +14,20 @@ codeparity scan ../project --format sarif > findings.sarif
 
 To review a pull request, run `codeparity scan . --base origin/main --head HEAD` at the repository root. The [Git comparison](review.md#pull-requests-and-commits) shows findings touching changed files. You can also [compare a checkout against a saved report](#compare-two-revisions) or [set a CI gate](ci-gate.md).
 
+## Tracked working files
+
+By default the scanner walks eligible files on disk, including files that Git ignores. It does not need a Git repository. The local index can store source excerpts even when inference is disabled.
+
+```sh
+codeparity scan . --tracked-only
+codeparity review . --tracked-only --cpu --offline
+codeparity mcp --root . --tracked-only --quick
+```
+
+Run these commands at a Git repository root. This mode asks local Git for regular filenames from the index, then reads current working files. Unstaged edits and newly staged files are included. Git-ignored files that were already tracked remain eligible. Untracked files, symlinks and submodules are excluded. The normal size and directory exclusions still apply. A reference to an untracked file can therefore be reported as missing. A failed Git query or unresolved index conflict stops the scan.
+
+The scope applies to auxiliary inputs and `.codeparity/dismissals.toml`. Use `dismiss --tracked-only` to select IDs from this view. The command updates the local register, which must be added to Git before a tracked-only scan applies it. JSON marks this scope with `tracked_only: true`. It has separate working-tree history and requires a baseline with the same setting. Git revision scans already read committed objects and reject this flag. MCP clients cannot widen the scope chosen by the launcher.
+
 ## Dismiss an illustrative path
 
 A guide may ask readers to open a folder in a fictional project. When a `doc-path-missing` finding is intentional, copy the **dismiss ID** next to its line. Replace the example ID below with yours.
@@ -26,7 +40,7 @@ codeparity scan .
 
 Pass several IDs before `--reason` to dismiss them together. Use `--root ../project` when running `dismiss` from another directory. The command rescans the working tree offline and writes only if every ID matches one active reference and the scan completes.
 
-Commit `.codeparity/dismissals.toml` to share the exceptions. Each entry identifies the guide, target, rule and a hash that includes the source line and its enclosing Markdown `#` headings. Inserting lines above the reference preserves the ID. Changing the wording, target or heading brings it back for review. Another mention of the same folder stays visible. Identical lines under identical headings are ambiguous and receive no ID.
+Commit `.codeparity/dismissals.toml` to share the exceptions. Each entry identifies the guide, target, rule and a hash that includes the source line and its enclosing Markdown `#` headings. Inserting lines above the reference preserves the ID. Changing the wording, target or heading brings it back for review. Another mention of the same folder stays visible. Identical lines under identical headings and repeated mentions of the same target on one line are ambiguous and receive no ID. Different targets on the same line can still be dismissed separately.
 
 Remove an entry to undo it. A complete working-tree scan flags unused entries so you can remove them before the same text returns. Run `codeparity scan . --no-dismissals` to inspect all references without editing the file. Only inline path findings support dismissal. Broken Markdown links still report normally.
 

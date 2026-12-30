@@ -11,7 +11,7 @@ codeparity scan ../project
 codeparity scan ../project --format text > ../scan.txt
 ```
 
-Static scans always run offline. Use `--refresh` to rebuild the index. Write output outside the target to avoid indexing previous Markdown reports.
+Static scans always run offline. By default eligible ignored and untracked files can enter the cache and model queue. Use [tracked working files](scan.md#tracked-working-files) for a narrower scope. The MCP launcher accepts the same `--tracked-only` flag. Use `--refresh` to rebuild the index. Write output outside the target to avoid indexing previous Markdown reports.
 
 ## Pull requests and commits
 
@@ -82,7 +82,7 @@ The inventory counts named functions and methods in successfully parsed Python, 
 | Code comments | Functions with attached ordinary comments, counted separately from documentation |
 | Public API docs and usage examples | Apparently public functions with linked documentation or a recognized call example, respectively |
 | Behavior descriptions | Functions with explicit exits such as returns or raises and a behavioral cue in linked prose, among functions with those exits |
-| Claims compared | Distinct compared claim lines, including CLI and API examples, divided by the union of those sites and eligible local comment pairs. Multiple checks on one line count once |
+| Claims compared | Distinct compared claim lines, including CLI and API examples, divided by the union of those sites and eligible local comment pairs. Multiple checks on one line count once. The denominator includes eligible claim sites across the snapshot before Git filtering and model input deduplication |
 | Evidence resolution | Product functions outside the unresolved name group |
 | Negative test hints | Functions with an explicit raise or throw linked to a recognized failure check, among functions with those statements |
 | Boundary test hints | Simple numeric comparisons on the first parameter with a matching asserted input at the threshold |
@@ -187,7 +187,7 @@ The following paths are relative to the cache directory.
 | `history/<root-hash>.json` | Previous complete working-tree baseline with counts, static fingerprints and hashes of function identities, code, documentation and test evidence. |
 | `*.lock` | Coordination for cache maintenance, installation, inference or publishing a project baseline. |
 
-The root hash is the SHA-256 of the canonical workspace path. Git index filenames append the SHA-256 of the revision scope. Each assessment filename hashes the exact evidence pair and both file hashes together with the workspace and inference settings. Changing either cited file invalidates its affected pairs, including edits outside the snippet. Unrelated answers remain reusable. A classifier revision, including the change to structured counterexamples, starts a fresh set of assessments. Old entries may remain on disk. Progress is calculated from matching answers each run.
+The default root hash is the SHA-256 of the canonical workspace path. Tracked working files use a separate index and history key. Git index filenames append the SHA-256 of the revision scope. Each assessment filename hashes the exact evidence pair and both file hashes together with the workspace and inference settings. Changing either cited file invalidates its affected pairs, including edits outside the snippet. Unrelated answers remain reusable. A classifier revision or a change to the embedded review prompt starts a fresh set of assessments. Old entries may remain on disk. Progress is calculated from matching answers each run.
 
 Keep the cache private. It contains source text and paths even though filenames are hashed. Exclude it from CI artifacts. With CodeParity stopped, clearing `assessments/` resets model progress and clearing `history/` resets the comparison baseline. Model weights are stored separately. Removing them requires importing or downloading them again.
 

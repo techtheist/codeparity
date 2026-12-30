@@ -69,7 +69,7 @@ Where a single replacement is supported by evidence, the report includes a sugge
 | `package-manager` | An install or CI command differs from the explicit packageManager pin. Check for intentionally supported alternatives. |
 | `build-target` | A make or just task does not resolve among literal local recipes. Dynamic target definitions can prevent comparison. |
 
-Clap checks use the default Cargo executable and an unambiguous derive parser. They support single-line fenced shell examples, one subcommand level, global options and simple flattened argument groups. They skip shell expansion, short flags and ambiguous bindings. Build task examples can also use inline code. They resolve against a sibling manifest or one level above a docs folder. Check the intended working directory.
+Clap checks use the default Cargo executable and an unambiguous derive parser. An explicit `default-run` matching the package can disambiguate additional named binaries with distinct source paths. Environment fallbacks preserve flag names, while environment-dependent default values remain unknown. The checks support single-line fenced shell examples, one subcommand level, global options and simple flattened argument groups. They skip shell expansion, short flags and ambiguous bindings. Build task examples can also use inline code. They resolve against a sibling manifest or one level above a docs folder. Check the intended working directory.
 
 ## Configuration, guides and HTTP
 

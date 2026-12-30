@@ -1,6 +1,6 @@
 [package]
 name = "codeparity"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 publish = false
 default-run = "codeparity"
@@ -53,7 +53,7 @@ required-features = ["research"]
 name = "evaluate"
 path = "eval/runner/native.rs"
 
-# Enforce Engram’s Rust and Clippy checks in the offline test pipeline.
+# Enforce CodeParity’s Rust and Clippy checks in the offline test pipeline.
 [lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 

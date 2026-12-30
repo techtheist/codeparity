@@ -120,10 +120,6 @@ pub fn serve(
     revisions: Revisions,
     mode: ProgressMode,
 ) -> Result<()> {
-    ensure!(
-        revisions.commit.len() <= 1,
-        "MCP accepts one revision scope per server. Use scan for a commit list."
-    );
     let root = root.canonicalize()?;
     ensure!(
         root.is_dir() && cfg.index.locale == "en",
